@@ -83,6 +83,7 @@
     "logout": "退出",
     "contests": "活动",
     "polls": "问卷",
+    "pollsUnread": "有新问卷",
     "info": "帮助",
     "wheel": "幸运转盘",
     "menu": "菜单",
@@ -8253,6 +8254,14 @@
   },
   "profile": {
     "title": "个人资料",
+    "polls": {
+      "title": "问卷",
+      "new_other": "{{count}} 个新",
+      "reward": "奖励 {{amount}}",
+      "take": "参加",
+      "noNew": "没有新问卷 · 已完成：{{count}}",
+      "history": "我的问卷"
+    },
     "signInMethods": "登录方式",
     "connected": "已连接",
     "emailNotLinked": "未绑定",

@@ -93,6 +93,7 @@
     "logout": "Выйти",
     "contests": "Конкурсы",
     "polls": "Опросы",
+    "pollsUnread": "Есть новый опрос",
     "info": "Справка",
     "wheel": "Колесо удачи",
     "menu": "Меню",
@@ -8804,6 +8805,17 @@
   },
   "profile": {
     "title": "Профиль",
+    "polls": {
+      "title": "Опросы",
+      "new_one": "{{count}} новый",
+      "new_few": "{{count}} новых",
+      "new_many": "{{count}} новых",
+      "new_other": "{{count}} новых",
+      "reward": "награда {{amount}}",
+      "take": "Пройти",
+      "noNew": "Новых опросов нет · пройдено: {{count}}",
+      "history": "Мои опросы"
+    },
     "signInMethods": "Способы входа",
     "connected": "Подключён",
     "emailNotLinked": "Не привязана",

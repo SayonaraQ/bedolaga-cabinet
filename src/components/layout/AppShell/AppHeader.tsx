@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import TicketNotificationBell from '@/components/TicketNotificationBell';
 import { LogoutButton } from './LogoutButton';
+import { NavUnreadDot } from './NavUnreadDot';
 import { SeasonalThemeButton } from './SeasonalThemeButton';
 
 // Icons
@@ -139,6 +140,9 @@ export function AppHeader({
     return location.pathname.startsWith(path);
   };
   const isAdminActive = () => location.pathname.startsWith('/admin');
+  const pollsUnreadLabel = t('nav.pollsUnread');
+  const showMenuDot = hasPolls && !mobileMenuOpen;
+  const menuLabel = mobileMenuOpen ? 'Close menu' : 'Open menu';
 
   const navItems = [
     { path: '/', label: t('nav.dashboard'), icon: HomeIcon },
@@ -271,18 +275,21 @@ export function AppHeader({
                   haptic.impact('light');
                   setMobileMenuOpen(!mobileMenuOpen);
                 }}
-                className={`rounded-xl p-2.5 transition-all duration-200 ${
+                className={`relative rounded-xl p-2.5 transition-all duration-200 ${
                   mobileMenuOpen
                     ? 'bg-dark-700 text-dark-100'
                     : 'text-dark-400 hover:bg-dark-800 hover:text-dark-100'
                 }`}
-                aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-label={showMenuDot ? `${menuLabel}, ${pollsUnreadLabel}` : menuLabel}
                 aria-expanded={mobileMenuOpen}
               >
                 {mobileMenuOpen ? (
                   <CloseIcon className="h-6 w-6" />
                 ) : (
                   <MenuIcon className="h-6 w-6" />
+                )}
+                {showMenuDot && (
+                  <NavUnreadDot className="right-1.5 top-1.5" label={pollsUnreadLabel} />
                 )}
               </button>
             </div>
@@ -348,7 +355,14 @@ export function AppHeader({
                     onClick={() => setMobileMenuOpen(false)}
                     className={isActive(item.path) ? 'nav-item-active' : 'nav-item'}
                   >
-                    <item.icon className="h-5 w-5" />
+                    {item.path === '/polls' ? (
+                      <span className="relative flex shrink-0">
+                        <item.icon className="h-5 w-5" />
+                        <NavUnreadDot className="-right-1 -top-1" label={pollsUnreadLabel} />
+                      </span>
+                    ) : (
+                      <item.icon className="h-5 w-5" />
+                    )}
                     {item.label}
                   </Link>
                 ))}

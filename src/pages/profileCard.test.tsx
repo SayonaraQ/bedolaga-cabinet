@@ -35,6 +35,7 @@ const api = vi.hoisted(() => ({
   getEmailAuthEnabled: vi.fn(),
   getSettings: vi.fn(),
   updateSettings: vi.fn(),
+  getPolls: vi.fn(),
   getReferralInfo: vi.fn(),
   getReferralTerms: vi.fn(),
   copy: vi.fn(),
@@ -43,6 +44,10 @@ const api = vi.hoisted(() => ({
 vi.mock('@/api/auth', () => ({ authApi: api }));
 vi.mock('@/api/branding', () => ({ brandingApi: api }));
 vi.mock('@/api/notifications', () => ({ notificationsApi: api }));
+vi.mock('@/api/polls', () => ({ pollsApi: api }));
+vi.mock('@/hooks/useCurrency', () => ({
+  useCurrency: () => ({ formatWithCurrency: (rubles: number) => `${rubles} RUB` }),
+}));
 vi.mock('@/api/referral', () => ({ referralApi: api }));
 vi.mock('@/utils/clipboard', () => ({ copyToClipboard: api.copy }));
 
@@ -103,6 +108,7 @@ beforeEach(() => {
   api.getMyAvatar.mockResolvedValue({ photo_url: null });
   api.getEmailAuthEnabled.mockResolvedValue({ enabled: true, verification_enabled: true });
   api.getSettings.mockImplementation(async () => ({ ...settings }));
+  api.getPolls.mockResolvedValue([]);
   api.updateSettings.mockImplementation(async (update: NotificationSettingsUpdate) => {
     settings = { ...settings, ...update };
     return settings;
@@ -125,6 +131,27 @@ afterEach(() => {
 });
 
 describe('Profile business card', () => {
+  it('places the polls card between the user card and sign-in methods', async () => {
+    api.getPolls.mockResolvedValue([
+      {
+        id: 2,
+        response_id: 11,
+        title: 'Example poll',
+        description: null,
+        total_questions: 1,
+        answered_questions: 0,
+        is_completed: false,
+        reward_amount: null,
+      },
+    ]);
+    await renderPage();
+    const displayName = screen.getByText('Alex Example');
+    const polls = await screen.findByRole('heading', { name: 'Polls' });
+    const signIn = screen.getByRole('heading', { name: enLocale.profile.signInMethods });
+    expect(displayName.compareDocumentPosition(polls)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(polls.compareDocumentPosition(signIn)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('removes referral links, sharing and referral queries', async () => {
     const { container, client } = await renderPage();
     expect(screen.queryByText(enLocale.referral.yourLink)).toBeNull();

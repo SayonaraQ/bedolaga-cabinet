@@ -88,6 +88,7 @@
     "logout": "Logout",
     "contests": "Contests",
     "polls": "Polls",
+    "pollsUnread": "New poll",
     "info": "Help",
     "wheel": "Fortune Wheel",
     "menu": "Menu",
@@ -8671,6 +8672,15 @@
   },
   "profile": {
     "title": "Profile",
+    "polls": {
+      "title": "Polls",
+      "new_one": "{{count}} new",
+      "new_other": "{{count}} new",
+      "reward": "reward {{amount}}",
+      "take": "Take",
+      "noNew": "No new polls · completed: {{count}}",
+      "history": "My polls"
+    },
     "signInMethods": "Sign-in methods",
     "connected": "Connected",
     "emailNotLinked": "Not linked",

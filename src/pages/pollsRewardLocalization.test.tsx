@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, expect, it, vi } from 'vitest';
 import Polls from './Polls';
 
@@ -59,7 +60,9 @@ it.each([12345, 0, null])(
     });
     render(
       <QueryClientProvider client={client}>
-        <Polls />
+        <MemoryRouter>
+          <Polls />
+        </MemoryRouter>
       </QueryClientProvider>,
     );
     await screen.findByText('Example poll');

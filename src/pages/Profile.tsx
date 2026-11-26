@@ -25,6 +25,7 @@ import { Card } from '@/components/data-display/Card';
 import { Button } from '@/components/primitives/Button';
 import { Switch } from '@/components/primitives/Switch';
 import { staggerContainer, staggerItem } from '@/components/motion/transitions';
+import { PollsCard } from '@/components/profile/PollsCard';
 import {
   CalendarIcon,
   CheckIcon,
@@ -308,6 +309,8 @@ export default function Profile() {
               )}
             </Card>
           </motion.div>
+
+          <PollsCard />
 
           <motion.div variants={staggerItem}>
             <Card>

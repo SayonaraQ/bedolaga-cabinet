@@ -24,6 +24,7 @@ import { PromptDialogHost } from '@/components/PromptDialogHost';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
 import TicketNotificationBell from '@/components/TicketNotificationBell';
 import { NavUnreadDot } from './NavUnreadDot';
+import { navUnreadKey } from './navUnread';
 import { RenewBarHost } from './RenewBar';
 import {
   SubscriptionIcon,
@@ -63,7 +64,13 @@ export function AppShell({ children }: AppShellProps) {
 
   // Extracted hooks
   const { appName, logoLetter, hasCustomLogo, logoUrl } = useBranding();
-  const { referralEnabled, wheelEnabled, hasContests, hasPolls, giftEnabled } = useFeatureFlags();
+  const {
+    referralEnabled,
+    wheelEnabled,
+    hasContests,
+    hasPolls = false,
+    giftEnabled,
+  } = useFeatureFlags();
   const { lite } = useLiteMode();
   useScrollRestoration();
   // Анимированный фон рендерит BackgroundHost в App (не перемонтируется при
@@ -119,14 +126,13 @@ export function AppShell({ children }: AppShellProps) {
     admin = false,
   ) => {
     const active = admin ? location.pathname.startsWith('/admin') : isActive(path);
-    // Тот же сигнал, что точка на нижней панели телефона: ответ поддержки не прочитан.
-    const unreadDot = !admin && path === '/support' && supportUnread > 0;
+    const dotKey = admin ? null : navUnreadKey(path, { supportUnread, hasPolls });
     return (
       <Link
         key={path}
         to={path}
         onClick={handleNavClick}
-        aria-label={unreadDot ? `${label}, ${t('nav.supportUnread')}` : label}
+        aria-label={dotKey ? `${label}, ${t(dotKey)}` : label}
         className={cn(
           'relative flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors duration-200',
           active
@@ -153,7 +159,7 @@ export function AppShell({ children }: AppShellProps) {
         )}
         <span className="relative flex shrink-0">
           <Icon className="h-4 w-4" />
-          {unreadDot && <NavUnreadDot className="-right-1 -top-1" />}
+          {dotKey && <NavUnreadDot className="-right-1 -top-1" label={t(dotKey)} />}
         </span>
         <span className="relative whitespace-nowrap">{label}</span>
       </Link>

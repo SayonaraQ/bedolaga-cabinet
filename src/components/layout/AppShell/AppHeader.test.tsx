@@ -56,16 +56,17 @@ afterEach(() => {
   client.clear();
   vi.unstubAllGlobals();
 });
-function renderHeader() {
+function renderHeader({ hasPolls = false, mobileMenuOpen = false } = {}) {
   safeLocal.setJson(STORAGE_KEYS.ENABLED_THEMES, backend.enabled);
   client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
         <AppHeader
-          mobileMenuOpen={false}
+          mobileMenuOpen={mobileMenuOpen}
           setMobileMenuOpen={vi.fn()}
           onCommandPaletteOpen={vi.fn()}
+          hasPolls={hasPolls}
           headerHeight="64px"
           isFullscreen={false}
           safeAreaInset={{ top: 0, bottom: 0, left: 0, right: 0 }}
@@ -95,4 +96,22 @@ it('shows its pressed state, glint, season title and toggles with haptic feedbac
   expect(backend.impact).toHaveBeenCalledWith('light');
   // С палитрой, темой, колокольчиком и флагом имя до 385 px упиралось в палитру.
   expect(screen.getByText('Null Core').className).toContain('min-[385px]:inline');
+});
+
+it('announces a new poll on the closed menu button', () => {
+  renderHeader({ hasPolls: true });
+  expect(screen.getByRole('button', { name: 'Open menu, nav.pollsUnread' })).toBeTruthy();
+});
+
+it('keeps the closed menu button label when there are no new polls', () => {
+  renderHeader({ hasPolls: false });
+  expect(screen.getByRole('button', { name: 'Open menu' })).toBeTruthy();
+});
+
+it('announces a new poll on the Polls link in the open menu', () => {
+  renderHeader({ hasPolls: true, mobileMenuOpen: true });
+  const polls = screen.getByRole('link', { name: /nav\.pollsUnread/ });
+  expect(polls.getAttribute('href')).toBe('/polls');
+  expect(screen.getByRole('link', { name: 'nav.profile' }).getAttribute('href')).toBe('/profile');
+  expect(screen.getByRole('button', { name: 'Close menu' }).textContent).toBe('');
 });

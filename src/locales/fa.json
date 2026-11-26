@@ -88,6 +88,7 @@
     "logout": "خروج",
     "contests": "مسابقات",
     "polls": "نظرسنجی",
+    "pollsUnread": "نظرسنجی جدید",
     "info": "راهنما",
     "wheel": "چرخ شانس",
     "menu": "منو",
@@ -8390,6 +8391,15 @@
   },
   "profile": {
     "title": "پروفایل",
+    "polls": {
+      "title": "نظرسنجی‌ها",
+      "new_one": "{{count}} جدید",
+      "new_other": "{{count}} جدید",
+      "reward": "پاداش {{amount}}",
+      "take": "شرکت",
+      "noNew": "نظرسنجی جدیدی نیست · تکمیل‌شده: {{count}}",
+      "history": "نظرسنجی‌های من"
+    },
     "signInMethods": "روش‌های ورود",
     "connected": "متصل",
     "emailNotLinked": "متصل نیست",

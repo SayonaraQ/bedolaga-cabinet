@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import { pollsApi, type PollInfo, type PollQuestion } from '../api/polls';
 import { useCurrency } from '../hooks/useCurrency';
 import { useFocusTrap } from '../hooks/useFocusTrap';
@@ -11,6 +12,8 @@ export default function Polls() {
   const { t } = useTranslation();
   const { formatPositive } = useCurrency();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const handledDeepLink = useRef(false);
   const [selectedPoll, setSelectedPoll] = useState<PollInfo | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState<PollQuestion | null>(null);
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -29,7 +32,7 @@ export default function Polls() {
     queryFn: pollsApi.getPolls,
   });
 
-  const startPollMutation = useMutation({
+  const { mutate: startPoll, isPending: isStartingPoll } = useMutation({
     mutationFn: pollsApi.startPoll,
     onSuccess: (data) => {
       setCurrentQuestion(data.question);
@@ -57,6 +60,7 @@ export default function Polls() {
           message: t('polls.completedThanks'),
         });
         queryClient.invalidateQueries({ queryKey: ['polls'] });
+        queryClient.invalidateQueries({ queryKey: ['polls-count'] });
       } else if (data.next_question) {
         setCurrentQuestion(data.next_question);
         setQuestionIndex(data.current_question_index || 0);
@@ -65,10 +69,30 @@ export default function Polls() {
     },
   });
 
-  const handleStartPoll = (poll: PollInfo) => {
-    setSelectedPoll(poll);
-    startPollMutation.mutate(poll.response_id);
-  };
+  const handleStartPoll = useCallback(
+    (poll: PollInfo) => {
+      setSelectedPoll(poll);
+      startPoll(poll.response_id);
+    },
+    [startPoll],
+  );
+
+  useEffect(() => {
+    if (!polls || handledDeepLink.current) return;
+    const open = searchParams.get('open');
+    if (open === null) return;
+
+    handledDeepLink.current = true;
+    const responseId = Number(open);
+    if (/^\d+$/.test(open) && Number.isSafeInteger(responseId)) {
+      const poll = polls.find((item) => item.response_id === responseId && !item.is_completed);
+      if (poll) handleStartPoll(poll);
+    }
+
+    const remainingParams = new URLSearchParams(searchParams);
+    remainingParams.delete('open');
+    setSearchParams(remainingParams, { replace: true });
+  }, [polls, searchParams, setSearchParams, handleStartPoll]);
 
   const handleAnswer = (optionId: number) => {
     if (selectedPoll && currentQuestion) {
@@ -144,7 +168,7 @@ export default function Polls() {
               </button>
             </div>
 
-            {startPollMutation.isPending && (
+            {isStartingPoll && (
               <div className="flex justify-center py-8">
                 <div className="h-8 w-8 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
               </div>

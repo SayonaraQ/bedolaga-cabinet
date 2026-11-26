@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { pollsApi } from '@/api/polls';
+import { pollRewardDecimals } from '@/utils/pollReward';
 import { Card } from '@/components/data-display/Card';
 import { CheckIcon, ClipboardIcon } from '@/components/icons';
 import { NavUnreadDot } from '@/components/layout/AppShell/NavUnreadDot';
@@ -67,7 +68,9 @@ export function PollsCard(): JSX.Element | null {
                 {reward != null && reward > 0 && (
                   <>
                     {' · '}
-                    {t('profile.polls.reward', { amount: formatWithCurrency(reward) })}
+                    {t('profile.polls.reward', {
+                      amount: formatWithCurrency(reward, pollRewardDecimals(reward)),
+                    })}
                   </>
                 )}
               </p>

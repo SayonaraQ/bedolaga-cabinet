@@ -5,6 +5,7 @@ import { useSearchParams } from 'react-router';
 import { pollsApi, type PollInfo, type PollQuestion } from '../api/polls';
 import { useCurrency } from '../hooks/useCurrency';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { pollRewardDecimals } from '../utils/pollReward';
 import { ClipboardIcon, GiftIcon, CheckIcon, CloseIcon } from '@/components/icons';
 import { PageSkeleton, Skeleton } from '@/components/ui/skeleton';
 
@@ -192,12 +193,12 @@ export default function Polls() {
             {currentQuestion && !completionMessage && (
               <div className="space-y-4">
                 <div className="text-sm text-dark-400">
-                  {t('polls.question')} {questionIndex + 1} {t('polls.of')} {totalQuestions}
+                  {t('polls.question')} {questionIndex} {t('polls.of')} {totalQuestions}
                 </div>
                 <div className="h-2 w-full rounded-full bg-dark-700">
                   <div
                     className="h-2 rounded-full bg-accent-500 transition-all"
-                    style={{ width: `${((questionIndex + 1) / totalQuestions) * 100}%` }}
+                    style={{ width: `${(questionIndex / totalQuestions) * 100}%` }}
                   />
                 </div>
 
@@ -251,7 +252,7 @@ export default function Polls() {
                   <div className="flex shrink-0 items-center gap-1 text-accent-400">
                     <GiftIcon className="h-5 w-5" />
                     <span className="text-sm font-medium">
-                      {formatPositive(poll.reward_amount)}
+                      {formatPositive(poll.reward_amount, pollRewardDecimals(poll.reward_amount))}
                     </span>
                   </div>
                 )}

@@ -16,7 +16,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@/hooks/useCurrency', () => ({
-  useCurrency: () => ({ formatWithCurrency: (rubles: number) => `${rubles} RUB` }),
+  useCurrency: () => ({
+    formatWithCurrency: (rubles: number, decimals = 2) => `${rubles.toFixed(decimals)} RUB`,
+  }),
 }));
 
 const newestPoll: PollInfo = {

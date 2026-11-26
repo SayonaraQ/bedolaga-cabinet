@@ -30,8 +30,9 @@ const poll: PollInfo = {
 };
 const startResponse: PollStartResponse = {
   response_id: 11,
-  total_questions: 1,
-  current_question_index: 0,
+  total_questions: 3,
+  // Сервер нумерует вопросы с 1 (enumerate(start=1) в poll_service).
+  current_question_index: 1,
   question: {
     id: 8,
     order: 1,
@@ -79,6 +80,7 @@ it('starts the unfinished response once and removes only open from the URL', asy
   renderPolls('/polls?open=11&from=profile');
   expect(await screen.findByRole('dialog', { name: poll.title })).toBeTruthy();
   expect(await screen.findByText('Example question')).toBeTruthy();
+  expect(screen.getByText(/polls\.question\s+1\s+polls\.of\s+3/)).toBeTruthy();
   expect(mocks.startPoll).toHaveBeenCalledOnce();
   expect(mocks.startPoll.mock.calls[0]?.[0]).toBe(11);
   expect(screen.getByTestId('polls-location').textContent).toBe('REPLACE /polls?from=profile');

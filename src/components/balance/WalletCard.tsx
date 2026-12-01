@@ -40,7 +40,6 @@ export function WalletCard({
     subscription,
     options: renewalOptions,
     balanceKopeks,
-    now: new Date(),
   });
 
   return (
@@ -110,11 +109,6 @@ function WalletTopUp({
     plan.autopayEnabled &&
     selectedPeriod != null &&
     selectedPeriod !== plan.periodDays;
-  const newPeriodOption = needsPeriodChange
-    ? renewalOptions?.find(
-        (option) => option.period_days === selectedPeriod && option.price_kopeks > 0,
-      )
-    : undefined;
   const inputAmount = /^\d+(?:[.,]\d{0,2})?$/.test(customAmount.trim())
     ? Number(customAmount.trim().replace(',', '.'))
     : Number.NaN;
@@ -213,14 +207,6 @@ function WalletTopUp({
             );
           })}
         </div>
-        {selected && newPeriodOption && (
-          <p className="text-xs text-dark-400">
-            {t('balance.wallet.periodChangeHint', {
-              period: quickLabel(selected),
-              price: money(newPeriodOption.price_kopeks),
-            })}
-          </p>
-        )}
       </div>
       <label className="block text-sm text-dark-400">
         {t('balance.wallet.otherAmount')}

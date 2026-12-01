@@ -55,12 +55,9 @@ export type RenewalPlan = {
   periodDays: number;
   priceKopeks: number;
   coveredDays: number;
-  nextChargeKopeks: number;
   shortfallKopeks: number;
   autopayEnabled: boolean;
   endDate: Date;
-  chargeDate: Date;
-  chargeDatePassed: boolean;
   subscriptionId: number;
 };
 
@@ -68,9 +65,8 @@ export function buildRenewalPlan(input: {
   subscription: Subscription | null;
   options: RenewalOption[] | undefined;
   balanceKopeks: number;
-  now: Date;
 }): RenewalPlan | null {
-  const { subscription, options, balanceKopeks, now } = input;
+  const { subscription, options, balanceKopeks } = input;
   if (!subscription || subscription.is_trial || subscription.is_daily || !options?.length) {
     return null;
   }
@@ -81,13 +77,7 @@ export function buildRenewalPlan(input: {
   const extraDevices = option.extra_devices ?? 0;
   const priceKopeks = option.price_kopeks;
   const expired = subscription.is_expired || subscription.status === 'expired';
-  const { coveredDays, firstCharge, minimumKopeks } = simulateAutopayCoverage(
-    options,
-    option,
-    balanceKopeks,
-  );
-  const endDate = new Date(subscription.end_date);
-  const chargeDate = new Date(endDate.getTime() - 86400000 * subscription.autopay_days_before);
+  const { coveredDays, minimumKopeks } = simulateAutopayCoverage(options, option, balanceKopeks);
 
   return {
     kind: expired ? 'expired' : coveredDays > 0 ? 'enough' : 'short',
@@ -96,16 +86,13 @@ export function buildRenewalPlan(input: {
     periodDays: option.period_days,
     priceKopeks,
     coveredDays,
-    nextChargeKopeks: firstCharge?.price_kopeks ?? priceKopeks,
     shortfallKopeks: expired
       ? renewalShortfallKopeks(priceKopeks, balanceKopeks)
       : coveredDays > 0
         ? 0
         : renewalShortfallKopeks(minimumKopeks, balanceKopeks),
     autopayEnabled: subscription.autopay_enabled,
-    endDate,
-    chargeDate,
-    chargeDatePassed: chargeDate.getTime() <= now.getTime(),
+    endDate: new Date(subscription.end_date),
     subscriptionId: subscription.id,
   };
 }

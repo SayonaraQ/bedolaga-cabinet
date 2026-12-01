@@ -28,13 +28,6 @@ export function RenewalStatus({ plan }: { plan: RenewalPlan }) {
     : plan.kind === 'short'
       ? t('balance.wallet.shortfall', { amount: shortfall })
       : t('balance.wallet.expired', { endDate: date(plan.endDate) });
-  const explanationKey = plan.chargeDatePassed
-    ? enough
-      ? 'chargeToday'
-      : 'chargeWhenEnough'
-    : enough
-      ? 'chargeScheduled'
-      : 'topUpBeforeCharge';
 
   return (
     <div
@@ -82,22 +75,8 @@ export function RenewalStatus({ plan }: { plan: RenewalPlan }) {
           ) : (
             t('balance.wallet.shortfall', { amount: shortfall })
           )
-        ) : !plan.autopayEnabled ? (
-          <>
-            {t('balance.wallet.autopayDisabled')}{' '}
-            <Link
-              className="font-medium text-accent-400 hover:text-accent-300"
-              to={`/subscriptions/${plan.subscriptionId}`}
-            >
-              {t('balance.wallet.enableAutopay')}
-            </Link>
-          </>
         ) : (
-          t(`balance.wallet.${explanationKey}`, {
-            price: enough ? money(plan.nextChargeKopeks) : price,
-            chargeDate: date(plan.chargeDate),
-            endDate: date(plan.endDate),
-          })
+          t('balance.wallet.activeUntil', { endDate: date(plan.endDate) })
         )}
       </div>
     </div>

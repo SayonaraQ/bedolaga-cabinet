@@ -18,7 +18,6 @@ function option(periodDays: number, priceKopeks: number): RenewalOption {
 }
 
 const options = [option(30, 30000), option(60, 58000), option(90, 85000)];
-const now = new Date('2026-11-05T12:00:00Z');
 const method: Pick<PaymentMethod, 'min_amount_kopeks' | 'max_amount_kopeks' | 'quick_amounts'> = {
   min_amount_kopeks: 1000,
   max_amount_kopeks: 1000000,
@@ -55,7 +54,7 @@ function subscription(overrides: Partial<Subscription> = {}): Subscription {
 }
 
 function plan(balanceKopeks: number, overrides: Partial<Subscription> = {}) {
-  return buildRenewalPlan({ subscription: subscription(overrides), options, balanceKopeks, now });
+  return buildRenewalPlan({ subscription: subscription(overrides), options, balanceKopeks });
 }
 
 describe('pickAutopayOption', () => {
@@ -135,7 +134,7 @@ describe('simulateAutopayCoverage', () => {
 });
 
 describe('buildRenewalPlan', () => {
-  it('считает доступные продления и дату списания при достаточном балансе', () => {
+  it('считает покрытие при достаточном балансе и сохраняет дату окончания подписки', () => {
     expect(plan(102904)).toEqual({
       kind: 'enough',
       tariffName: 'Уверенный стандарт',
@@ -143,12 +142,9 @@ describe('buildRenewalPlan', () => {
       periodDays: 30,
       priceKopeks: 30000,
       coveredDays: 90,
-      nextChargeKopeks: 30000,
       shortfallKopeks: 0,
       autopayEnabled: true,
       endDate: new Date('2026-11-28T00:00:00Z'),
-      chargeDate: new Date('2026-11-25T00:00:00Z'),
-      chargeDatePassed: false,
       subscriptionId: 42,
     });
   });
@@ -162,7 +158,6 @@ describe('buildRenewalPlan', () => {
           { ...option(60, 88000), extra_devices: 2 },
         ],
         balanceKopeks: 102904,
-        now,
       }),
     ).toMatchObject({ extraDevices: 1, priceKopeks: 45000 });
   });
@@ -177,7 +172,6 @@ describe('buildRenewalPlan', () => {
         subscription: subscription(),
         options: [{ ...option(30, 45000), extra_devices: count }],
         balanceKopeks: 102904,
-        now,
       }),
     ).toMatchObject({ extraDevices: 0, priceKopeks: 45000 });
   });
@@ -207,17 +201,15 @@ describe('buildRenewalPlan', () => {
       periodDays: 60,
       priceKopeks: 58000,
       coveredDays: 90,
-      nextChargeKopeks: 58000,
     });
   });
 
-  it('показывает ближайшее списание и покрытие при доступном коротком сроке', () => {
+  it('считает покрытие при доступном коротком сроке', () => {
     expect(plan(40000, { autopay_period_days: 90 })).toMatchObject({
       kind: 'enough',
       periodDays: 90,
       priceKopeks: 85000,
       coveredDays: 30,
-      nextChargeKopeks: 30000,
       shortfallKopeks: 0,
     });
   });
@@ -226,24 +218,8 @@ describe('buildRenewalPlan', () => {
     expect(plan(5004, { autopay_period_days: 90 })).toMatchObject({
       kind: 'short',
       coveredDays: 0,
-      nextChargeKopeks: 85000,
       shortfallKopeks: 25000,
     });
-  });
-
-  it.each([
-    ['2026-11-24T23:59:59.999Z', false],
-    ['2026-11-25T00:00:00Z', true],
-    ['2026-11-26T00:00:00Z', true],
-  ])('сравнивает дату списания с %s включительно', (currentTime, chargeDatePassed) => {
-    expect(
-      buildRenewalPlan({
-        subscription: subscription(),
-        options,
-        balanceKopeks: 102904,
-        now: new Date(currentTime),
-      }),
-    ).toMatchObject({ chargeDatePassed });
   });
 
   it.each([{ is_expired: true }, { status: 'expired' }])(
@@ -275,7 +251,6 @@ describe('buildRenewalPlan', () => {
           subscription: currentSubscription,
           options,
           balanceKopeks: 102904,
-          now,
         }),
       ).toBeNull();
     },
@@ -289,7 +264,6 @@ describe('buildRenewalPlan', () => {
           subscription: subscription(),
           options: currentOptions,
           balanceKopeks: 102904,
-          now,
         }),
       ).toBeNull();
     },
@@ -323,7 +297,6 @@ describe('buildQuickTopUps', () => {
       subscription: subscription(),
       options: pricedOptions,
       balanceKopeks: 5004,
-      now,
     });
     expect(buildQuickTopUps(currentPlan, pricedOptions, method)).toEqual({
       items: [{ amountKopeks: 120049, periodDays: 90, labelKey: 'months', count: 3 }],
@@ -337,7 +310,6 @@ describe('buildQuickTopUps', () => {
       subscription: subscription({ autopay_period_days: 180 }),
       options: pricedOptions,
       balanceKopeks: 120000,
-      now,
     });
     expect(buildQuickTopUps(currentPlan, pricedOptions, method)).toEqual({
       items: [

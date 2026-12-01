@@ -39,8 +39,11 @@ await translations.init({ lng: 'ru', resources: { ru: { translation: ru } }, ini
 const now = new Date();
 const endDate = new Date(now);
 endDate.setDate(endDate.getDate() + 23);
-const chargeDate = new Date(endDate);
-chargeDate.setDate(chargeDate.getDate() - 3);
+const formattedEndDate = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  ...(endDate.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
+}).format(endDate);
 const subscription: Subscription = {
   id: 42,
   status: 'active',
@@ -157,15 +160,10 @@ function deferPeriodUpdate() {
   return resolvePeriod;
 }
 
-it('показывает покрытие на три месяца, дату списания и цены сроков тарифа', () => {
+it('показывает покрытие на три месяца, срок действия подписки и цены тарифа', () => {
   renderWallet();
   expect(screen.getByText('Хватит на 3 месяца')).toBeTruthy();
-  const date = new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    ...(chargeDate.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
-  }).format(chargeDate);
-  expect(screen.getByText(`${date} автопродление спишет 300 ₽ с баланса`)).toBeTruthy();
+  expect(screen.getByText(`Подписка действует до ${formattedEndDate}`)).toBeTruthy();
   const quickAmounts = within(screen.getByRole('group', { name: 'Быстрые суммы' }));
   expect(
     quickAmounts.getByRole('button', { name: '1 месяц 300\u00A0₽', pressed: true }),
@@ -174,15 +172,15 @@ it('показывает покрытие на три месяца, дату с�
   expect(quickAmounts.getByRole('button', { name: '3 месяца 850\u00A0₽' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Пополнить на 300\u00A0₽' })).toBeTruthy();
   expect(screen.queryByText(/С учётом/)).toBeNull();
-  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
+  expect(screen.queryByText(/автопродлени/i)).toBeNull();
 });
 
 it.each([
-  [40000, '1 месяц', 300],
-  [60000, '2 месяца', 580],
-  [145000, '5 месяцев', 850],
-  [50000, '45 дней', 450],
-])('при балансе %i показывает покрытие на %s и ближайшее списание', (balance, period, charge) => {
+  [40000, '1 месяц'],
+  [60000, '2 месяца'],
+  [145000, '5 месяцев'],
+  [50000, '45 дней'],
+])('при балансе %i показывает покрытие на %s', (balance, period) => {
   renderWallet({
     balanceKopeks: balance,
     subscription: { ...subscription, autopay_period_days: 90 },
@@ -194,7 +192,6 @@ it.each([
   const status = within(screen.getByRole('status'));
   expect(status.getByText('850 ₽ / 90 дн.')).toBeTruthy();
   expect(status.getByText(`Хватит на ${period}`)).toBeTruthy();
-  expect(status.getByText(new RegExp(`автопродление спишет ${charge} ₽ с баланса$`))).toBeTruthy();
 });
 
 it.each([subscription.tariff_name, undefined])(
@@ -244,7 +241,7 @@ it('при балансе 50 рублей показывает нехватку 
   });
   const status = within(screen.getByRole('status'));
   expect(status.getByText('Не хватает 250 ₽ на продление')).toBeTruthy();
-  expect(status.getByText(/автопродление спишет 850 ₽ само$/)).toBeTruthy();
+  expect(status.getByText(`Подписка действует до ${formattedEndDate}`)).toBeTruthy();
   const quickAmounts = within(screen.getByRole('group', { name: 'Быстрые суммы' }));
   expect(quickAmounts.getByRole('button', { name: '1 месяц 300\u00A0₽' })).toBeTruthy();
   const twoMonths = quickAmounts.getByRole('button', { name: '2 месяца 580\u00A0₽' });
@@ -254,19 +251,21 @@ it('при балансе 50 рублей показывает нехватку 
   });
   expect(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' })).toBeTruthy();
   expect(screen.queryByText(/С учётом/)).toBeNull();
+  expect(screen.queryByText(/автопродлени/i)).toBeNull();
   fireEvent.click(twoMonths);
-  expect(screen.getByText('Автопродление будет продлевать на 2 месяца за 580 ₽')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Пополнить на 580\u00A0₽' })).toBeTruthy();
+  expect(screen.queryByText(/автопродлени/i)).toBeNull();
   fireEvent.click(threeMonths);
-  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
+  expect(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' })).toBeTruthy();
 });
 
-it('при выключенном автопродлении предлагает включить его на странице подписки', async () => {
+it('при выключенном автопродлении показывает срок действия и пополняет без смены срока', async () => {
   renderWallet({ subscription: { ...subscription, autopay_enabled: false } });
-  expect(screen.getByRole('link', { name: 'Включить' }).getAttribute('href')).toBe(
-    '/subscriptions/42',
-  );
+  expect(screen.getByText(`Подписка действует до ${formattedEndDate}`)).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Включить' })).toBeNull();
+  expect(screen.queryByText(/автопродлени/i)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
-  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
+  expect(screen.queryByText(/автопродлени/i)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' }));
   await waitFor(() =>
     expect(balanceApi.createTopUp).toHaveBeenCalledWith(85000, 'yookassa', 'sbp'),
@@ -312,7 +311,7 @@ it('меняет срок и обновляет запросы перед соз
   });
   const invalidate = vi.spyOn(client, 'invalidateQueries');
   fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
-  expect(screen.getByText('Автопродление будет продлевать на 3 месяца за 850 ₽')).toBeTruthy();
+  expect(screen.queryByText(/автопродлени/i)).toBeNull();
   const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Пополнить на 850\u00A0₽' });
   act(() => {
     fireEvent.click(submit);
@@ -376,7 +375,6 @@ it('различает сроки с одинаковыми суммами по�
   fireEvent.click(screen.getByRole('button', { name: '1 месяц 300\u00A0₽' }));
   expect(screen.getByRole('button', { name: '1 месяц 300\u00A0₽', pressed: true })).toBeTruthy();
   expect(screen.getByRole('button', { name: '3 месяца 300\u00A0₽', pressed: false })).toBeTruthy();
-  expect(screen.getByText('Автопродление будет продлевать на 1 месяц за 300 ₽')).toBeTruthy();
 });
 
 it('два последовательных нажатия создают один счёт с выбранным СБП', async () => {
@@ -425,7 +423,6 @@ it('ручной ввод снимает выбор срока, а быстра�
   fireEvent.change(input, { target: { value: '250' } });
   const submit = screen.getByRole('button', { name: 'Пополнить на 250\u00A0₽' });
   expect(screen.queryByRole('button', { name: /месяц/, pressed: true })).toBeNull();
-  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '1 месяц 300\u00A0₽' }));
   expect((input as HTMLInputElement).value).toBe('');
   fireEvent.change(input, { target: { value: '250' } });
@@ -470,34 +467,17 @@ it('скрывает пополнение, когда нет доступных 
   expect(screen.queryByRole('textbox')).toBeNull();
 });
 
-it.each([
-  [60000, 'Ближайшее автопродление — сегодня, спишет 580 ₽ с баланса'],
-  [12050, 'Автопродление спишет 850 ₽ с баланса, как только хватит денег'],
-])(
-  'при прошедшей дате списания и балансе %i не предлагает пополнить задним числом',
-  (balanceKopeks, text) => {
-    const soon = new Date(now);
-    soon.setDate(soon.getDate() + 2);
-    renderWallet({
-      balanceKopeks,
-      subscription: { ...subscription, end_date: soon.toISOString(), autopay_period_days: 90 },
-    });
-    expect(screen.getByText(text)).toBeTruthy();
-  },
-);
-
-it('у законченной подписки с нехваткой предлагает пополнить баланс без обещания автосписания', () => {
+it('у законченной подписки с нехваткой предлагает пополнить баланс', () => {
   renderWallet({ balanceKopeks: 12050, subscription: { ...subscription, status: 'expired' } });
   expect(screen.getByText(/^Подписка закончилась/)).toBeTruthy();
   expect(screen.getByText('Не хватает 180 ₽ на продление')).toBeTruthy();
   expect(screen.queryByRole('link', { name: /^Продлить/ })).toBeNull();
-  expect(screen.queryByText(/автопродление спишет/i)).toBeNull();
+  expect(screen.queryByText(/автопродлени/i)).toBeNull();
 });
 
 it('у законченной подписки пополняет баланс без смены срока автопродления', async () => {
   renderWallet({ subscription: { ...subscription, status: 'expired' } });
   fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
-  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' }));
   await waitFor(() =>
     expect(balanceApi.createTopUp).toHaveBeenCalledExactlyOnceWith(85000, 'yookassa', 'sbp'),
@@ -505,17 +485,15 @@ it('у законченной подписки пополняет баланс �
   expect(subscriptionApi.updateAutopayPeriod).not.toHaveBeenCalled();
 });
 
-it('добавляет год к дате списания в другом году', () => {
+it('добавляет год к дате окончания подписки в другом году', () => {
   const nextYear = new Date(now.getFullYear() + 1, 5, 20, 12);
-  const nextCharge = new Date(nextYear);
-  nextCharge.setDate(nextCharge.getDate() - 3);
   renderWallet({ subscription: { ...subscription, end_date: nextYear.toISOString() } });
   const date = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  }).format(nextCharge);
-  expect(screen.getByText(`${date} автопродление спишет 300 ₽ с баланса`)).toBeTruthy();
+  }).format(nextYear);
+  expect(screen.getByText(`Подписка действует до ${date}`)).toBeTruthy();
 });
 
 it.each([

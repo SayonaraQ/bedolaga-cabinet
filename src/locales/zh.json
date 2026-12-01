@@ -1104,7 +1104,7 @@
       "autopayDisabled": "自动续费已关闭",
       "enableAutopay": "开启",
       "renew": "支付 {{price}} 续费",
-      "renewalsCovered_other": "余额足够续费 {{count}} 次",
+      "covers": "余额可续费 {{period}}",
       "extraDevices_other": "+ {{count}} 个设备",
       "topUpHeading": "充值金额",
       "otherAmount": "其他金额",
@@ -1112,6 +1112,8 @@
       "paymentMethod": "支付方式",
       "paymentOption": "支付选项",
       "quickAmounts": "快捷金额",
+      "periodChangeHint": "自动续费将以 {{price}} 续订 {{period}}",
+      "periodChangeFailed": "无法更改自动续费周期，请重试。",
       "paymentThrough": "通过 {{name}} 支付",
       "paymentRange": "从 {{min}} 至 {{max}}",
       "promoTitle": "有优惠码？",
@@ -1121,11 +1123,8 @@
       "allHistory": "全部记录",
       "collapseHistory": "收起",
       "quick": {
-        "shortfall": "还差",
         "months_other": "{{count}} 个月",
-        "extraMonths_other": "+ {{count}} 个月",
-        "days_other": "{{count}} 天",
-        "extraDays_other": "+ {{count}} 天"
+        "days_other": "{{count}} 天"
       }
     },
     "paymentEmail": "支付邮箱",

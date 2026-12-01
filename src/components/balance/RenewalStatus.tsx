@@ -5,6 +5,7 @@ import { CheckIcon } from '@/components/icons';
 import { Button } from '@/components/primitives/Button';
 import { useCurrency } from '@/hooks/useCurrency';
 import type { RenewalPlan } from '@/utils/balance/renewalPlan';
+import { periodLabel } from '@/utils/renew/renewPlan';
 import { uiLocale } from '@/utils/uiLocale';
 
 export function RenewalStatus({ plan }: { plan: RenewalPlan }) {
@@ -21,8 +22,9 @@ export function RenewalStatus({ plan }: { plan: RenewalPlan }) {
   const price = money(plan.priceKopeks);
   const shortfall = money(plan.shortfallKopeks);
   const enough = plan.kind === 'enough';
+  const { unit, count } = periodLabel(plan.coveredDays);
   const status = enough
-    ? t('balance.wallet.renewalsCovered', { count: plan.renewalsCovered })
+    ? t('balance.wallet.covers', { period: t(`balance.wallet.quick.${unit}`, { count }) })
     : plan.kind === 'short'
       ? t('balance.wallet.shortfall', { amount: shortfall })
       : t('balance.wallet.expired', { endDate: date(plan.endDate) });
@@ -92,7 +94,7 @@ export function RenewalStatus({ plan }: { plan: RenewalPlan }) {
           </>
         ) : (
           t(`balance.wallet.${explanationKey}`, {
-            price,
+            price: enough ? money(plan.nextChargeKopeks) : price,
             chargeDate: date(plan.chargeDate),
             endDate: date(plan.endDate),
           })

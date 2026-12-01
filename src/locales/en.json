@@ -1157,8 +1157,7 @@
       "autopayDisabled": "Auto-renewal is off",
       "enableAutopay": "Enable",
       "renew": "Renew for {{price}}",
-      "renewalsCovered_one": "Enough for {{count}} renewal",
-      "renewalsCovered_other": "Enough for {{count}} renewals",
+      "covers": "Enough for {{period}}",
       "extraDevices_one": "+ {{count}} device",
       "extraDevices_other": "+ {{count}} devices",
       "topUpHeading": "Top up by",
@@ -1167,6 +1166,8 @@
       "paymentMethod": "Payment method",
       "paymentOption": "Payment option",
       "quickAmounts": "Quick amounts",
+      "periodChangeHint": "Autopay will renew for {{period}} at {{price}}",
+      "periodChangeFailed": "Couldn't change the autopay period. Please try again.",
       "paymentThrough": "Pay via {{name}}",
       "paymentRange": "from {{min}} to {{max}}",
       "promoTitle": "Have a promo code?",
@@ -1176,15 +1177,10 @@
       "allHistory": "Full history",
       "collapseHistory": "Collapse",
       "quick": {
-        "shortfall": "amount needed",
         "months_one": "{{count}} month",
-        "extraMonths_one": "+ {{count}} month",
         "days_one": "{{count}} day",
-        "extraDays_one": "+ {{count}} day",
         "months_other": "{{count}} months",
-        "extraMonths_other": "+ {{count}} months",
-        "days_other": "{{count}} days",
-        "extraDays_other": "+ {{count}} days"
+        "days_other": "{{count}} days"
       }
     },
     "paymentEmail": "Payment email",

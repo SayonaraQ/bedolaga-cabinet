@@ -524,6 +524,18 @@ export const subscriptionApi = {
     return response.data;
   },
 
+  updateAutopayPeriod: async (
+    periodDays: number,
+    subscriptionId?: number,
+  ): Promise<{ autopay_period_days: number; autopay_enabled: boolean }> => {
+    const response = await apiClient.patch(
+      '/cabinet/subscription/autopay/period',
+      { period_days: periodDays },
+      withSubId(subscriptionId),
+    );
+    return response.data;
+  },
+
   // ── SBP recurring (Platega) ───────────────────────────────────────────
 
   getSbpRecurring: async (subscriptionId?: number): Promise<SbpRecurringInfo> => {

@@ -1150,8 +1150,7 @@
       "autopayDisabled": "تمدید خودکار خاموش است",
       "enableAutopay": "فعال کردن",
       "renew": "تمدید با {{price}}",
-      "renewalsCovered_one": "موجودی برای {{count}} بار تمدید کافی است",
-      "renewalsCovered_other": "موجودی برای {{count}} بار تمدید کافی است",
+      "covers": "موجودی برای {{period}} کافی است",
       "extraDevices_one": "+ {{count}} دستگاه",
       "extraDevices_other": "+ {{count}} دستگاه",
       "topUpHeading": "مبلغ شارژ",
@@ -1160,6 +1159,8 @@
       "paymentMethod": "روش پرداخت",
       "paymentOption": "گزینه پرداخت",
       "quickAmounts": "مبالغ آماده",
+      "periodChangeHint": "اشتراک به‌طور خودکار برای {{period}} با مبلغ {{price}} تمدید می‌شود",
+      "periodChangeFailed": "مدت تمدید خودکار تغییر نکرد. دوباره تلاش کنید.",
       "paymentThrough": "پرداخت از طریق {{name}}",
       "paymentRange": "از {{min}} تا {{max}}",
       "promoTitle": "کد تخفیف دارید؟",
@@ -1169,15 +1170,10 @@
       "allHistory": "همه تراکنش‌ها",
       "collapseHistory": "بستن",
       "quick": {
-        "shortfall": "مبلغ موردنیاز",
         "months_one": "{{count}} ماه",
-        "extraMonths_one": "+ {{count}} ماه",
         "days_one": "{{count}} روز",
-        "extraDays_one": "+ {{count}} روز",
         "months_other": "{{count}} ماه",
-        "extraMonths_other": "+ {{count}} ماه",
-        "days_other": "{{count}} روز",
-        "extraDays_other": "+ {{count}} روز"
+        "days_other": "{{count}} روز"
       }
     },
     "paymentEmail": "ایمیل پرداخت",

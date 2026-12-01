@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { PaymentMethod, RenewalOption, Subscription } from '../../types';
-import { buildQuickTopUps, buildRenewalPlan, pickAutopayOption } from './renewalPlan';
+import {
+  buildQuickTopUps,
+  buildRenewalPlan,
+  pickAutopayOption,
+  simulateAutopayCoverage,
+} from './renewalPlan';
 
 function option(periodDays: number, priceKopeks: number): RenewalOption {
   return {
@@ -83,6 +88,52 @@ describe('pickAutopayOption', () => {
   });
 });
 
+describe('simulateAutopayCoverage', () => {
+  it.each([
+    [0, 102904, 90, options[0]],
+    [2, 85000, 90, options[2]],
+    [2, 115000, 120, options[2]],
+    [2, 60000, 60, options[1]],
+    [2, 29999, 0, null],
+    [1, 200000, 180, options[1]],
+  ])(
+    'считает покрытие для варианта %i и баланса %i',
+    (chosenIndex, balanceKopeks, coveredDays, firstCharge) => {
+      expect(simulateAutopayCoverage(options, options[chosenIndex], balanceKopeks)).toEqual({
+        coveredDays,
+        firstCharge,
+        minimumKopeks: 30000,
+      });
+    },
+  );
+
+  it('выбирает самый длинный доступный срок независимо от порядка опций', () => {
+    const cheaper60Days = option(60, 20000);
+    const unsorted = [option(120, 5000), options[0], option(90, 10000), cheaper60Days];
+
+    expect(simulateAutopayCoverage(unsorted, options[2], 50000)).toEqual({
+      coveredDays: 120,
+      firstCharge: cheaper60Days,
+      minimumKopeks: 20000,
+    });
+    expect(unsorted.map((option) => option.period_days)).toEqual([120, 30, 90, 60]);
+  });
+
+  it('игнорирует бесплатные и отрицательные цены коротких сроков', () => {
+    expect(
+      simulateAutopayCoverage([option(60, 0), option(45, -100), ...options], options[2], 40000),
+    ).toEqual({ coveredDays: 30, firstCharge: options[0], minimumKopeks: 30000 });
+  });
+
+  it('останавливается после 1000 продлений', () => {
+    expect(simulateAutopayCoverage(options, options[0], 30000 * 1001)).toEqual({
+      coveredDays: 30000,
+      firstCharge: options[0],
+      minimumKopeks: 30000,
+    });
+  });
+});
+
 describe('buildRenewalPlan', () => {
   it('считает доступные продления и дату списания при достаточном балансе', () => {
     expect(plan(102904)).toEqual({
@@ -91,7 +142,8 @@ describe('buildRenewalPlan', () => {
       extraDevices: 0,
       periodDays: 30,
       priceKopeks: 30000,
-      renewalsCovered: 3,
+      coveredDays: 90,
+      nextChargeKopeks: 30000,
       shortfallKopeks: 0,
       autopayEnabled: true,
       endDate: new Date('2026-11-28T00:00:00Z'),
@@ -133,7 +185,7 @@ describe('buildRenewalPlan', () => {
   it('округляет нехватку 179,50 рубля вверх до 180 рублей', () => {
     expect(plan(12050)).toMatchObject({
       kind: 'short',
-      renewalsCovered: 0,
+      coveredDays: 0,
       shortfallKopeks: 18000,
     });
   });
@@ -141,7 +193,7 @@ describe('buildRenewalPlan', () => {
   it('при балансе ровно в цену продления считает средства достаточными', () => {
     expect(plan(30000)).toMatchObject({
       kind: 'enough',
-      renewalsCovered: 1,
+      coveredDays: 30,
       shortfallKopeks: 0,
     });
   });
@@ -154,7 +206,28 @@ describe('buildRenewalPlan', () => {
     expect(plan(102904, { autopay_period_days: 60 })).toMatchObject({
       periodDays: 60,
       priceKopeks: 58000,
-      renewalsCovered: 1,
+      coveredDays: 90,
+      nextChargeKopeks: 58000,
+    });
+  });
+
+  it('показывает ближайшее списание и покрытие при доступном коротком сроке', () => {
+    expect(plan(40000, { autopay_period_days: 90 })).toMatchObject({
+      kind: 'enough',
+      periodDays: 90,
+      priceKopeks: 85000,
+      coveredDays: 30,
+      nextChargeKopeks: 30000,
+      shortfallKopeks: 0,
+    });
+  });
+
+  it('при нехватке округляет доплату до самого дешёвого доступного периода', () => {
+    expect(plan(5004, { autopay_period_days: 90 })).toMatchObject({
+      kind: 'short',
+      coveredDays: 0,
+      nextChargeKopeks: 85000,
+      shortfallKopeks: 25000,
     });
   });
 
@@ -178,6 +251,11 @@ describe('buildRenewalPlan', () => {
     (overrides) => {
       expect(plan(102904, overrides)).toMatchObject({ kind: 'expired', shortfallKopeks: 0 });
       expect(plan(12050, overrides)).toMatchObject({ kind: 'expired', shortfallKopeks: 18000 });
+      expect(plan(40000, { ...overrides, autopay_period_days: 90 })).toMatchObject({
+        kind: 'expired',
+        coveredDays: 30,
+        shortfallKopeks: 45000,
+      });
     },
   );
 
@@ -219,98 +297,107 @@ describe('buildRenewalPlan', () => {
 });
 
 describe('buildQuickTopUps', () => {
-  it('предлагает три продления по выбранной цене при достаточном балансе', () => {
-    expect(buildQuickTopUps(plan(102904), method)).toEqual({
+  it.each([
+    ['enough', 102904],
+    ['enough', 40000],
+    ['short', 5004],
+    ['short', 0],
+    ['expired', 40000],
+    ['expired', 0],
+  ])('предлагает полные цены и выбирает настроенный срок для %s с балансом %i', (kind, balance) => {
+    const currentPlan = plan(balance, { autopay_period_days: 90, is_expired: kind === 'expired' });
+    expect(currentPlan?.kind).toBe(kind);
+    expect(buildQuickTopUps(currentPlan, options, method)).toEqual({
       items: [
-        { amountKopeks: 30000, labelKey: 'months', count: 1 },
-        { amountKopeks: 60000, labelKey: 'months', count: 2 },
-        { amountKopeks: 90000, labelKey: 'months', count: 3 },
+        { amountKopeks: 30000, periodDays: 30, labelKey: 'months', count: 1 },
+        { amountKopeks: 58000, periodDays: 60, labelKey: 'months', count: 2 },
+        { amountKopeks: 85000, periodDays: 90, labelKey: 'months', count: 3 },
       ],
-      defaultIndex: 1,
+      defaultIndex: 2,
     });
   });
 
-  it('предлагает округлённую нехватку и ещё одно или два продления', () => {
-    expect(buildQuickTopUps(plan(12050), method)).toEqual({
-      items: [
-        { amountKopeks: 18000, labelKey: 'shortfall', count: 0 },
-        { amountKopeks: 48000, labelKey: 'months', count: 1 },
-        { amountKopeks: 78000, labelKey: 'months', count: 2 },
-      ],
-      defaultIndex: 0,
-    });
-  });
-
-  it.each([12050, 30000, 102904])(
-    'для истёкшей подписки при балансе %i суммы зависят от нехватки',
-    (balanceKopeks) => {
-      expect(buildQuickTopUps(plan(balanceKopeks, { is_expired: true }), method)).toEqual(
-        buildQuickTopUps(plan(balanceKopeks), method),
-      );
-    },
-  );
-
-  it('использует месяцы для выбранного периода, кратного 30 дням', () => {
-    expect(buildQuickTopUps(plan(102904, { autopay_period_days: 60 }), method)).toEqual({
-      items: [
-        { amountKopeks: 58000, labelKey: 'months', count: 2 },
-        { amountKopeks: 116000, labelKey: 'months', count: 4 },
-        { amountKopeks: 174000, labelKey: 'months', count: 6 },
-      ],
-      defaultIndex: 1,
-    });
-  });
-
-  it('использует дни для семидневного периода с нехваткой', () => {
-    const weeklyPlan = buildRenewalPlan({
+  it('сохраняет копейки в цене срока и сумме пополнения', () => {
+    const pricedOptions = [option(90, 120049)];
+    const currentPlan = buildRenewalPlan({
       subscription: subscription(),
-      options: [option(7, 9000)],
-      balanceKopeks: 0,
+      options: pricedOptions,
+      balanceKopeks: 5004,
       now,
     });
+    expect(buildQuickTopUps(currentPlan, pricedOptions, method)).toEqual({
+      items: [{ amountKopeks: 120049, periodDays: 90, labelKey: 'months', count: 3 }],
+      defaultIndex: 0,
+    });
+  });
 
-    expect(buildQuickTopUps(weeklyPlan, method)).toEqual({
+  it('выбирает до четырёх платных сроков по возрастанию и показывает некратные 30 сроки в днях', () => {
+    const pricedOptions = [option(180, 120000), option(14, 0), ...options, option(7, 9000)];
+    const currentPlan = buildRenewalPlan({
+      subscription: subscription({ autopay_period_days: 180 }),
+      options: pricedOptions,
+      balanceKopeks: 120000,
+      now,
+    });
+    expect(buildQuickTopUps(currentPlan, pricedOptions, method)).toEqual({
       items: [
-        { amountKopeks: 9000, labelKey: 'shortfall', count: 0 },
-        { amountKopeks: 18000, labelKey: 'days', count: 7 },
-        { amountKopeks: 27000, labelKey: 'days', count: 14 },
+        { amountKopeks: 9000, periodDays: 7, labelKey: 'days', count: 7 },
+        { amountKopeks: 30000, periodDays: 30, labelKey: 'months', count: 1 },
+        { amountKopeks: 58000, periodDays: 60, labelKey: 'months', count: 2 },
+        { amountKopeks: 85000, periodDays: 90, labelKey: 'months', count: 3 },
       ],
       defaultIndex: 0,
     });
   });
 
-  it('выбирает первый оставшийся элемент, если нехватка меньше минимума', () => {
-    expect(buildQuickTopUps(plan(29500), method)).toEqual({
+  it('выбирает первый оставшийся элемент, если цена настроенного срока ниже минимума', () => {
+    const limitedMethod = { ...method, min_amount_kopeks: 31000 };
+    expect(buildQuickTopUps(plan(29500), options, limitedMethod)).toEqual({
       items: [
-        { amountKopeks: 30500, labelKey: 'months', count: 1 },
-        { amountKopeks: 60500, labelKey: 'months', count: 2 },
+        { amountKopeks: 58000, periodDays: 60, labelKey: 'months', count: 2 },
+        { amountKopeks: 85000, periodDays: 90, labelKey: 'months', count: 3 },
       ],
       defaultIndex: 0,
     });
   });
 
-  it('сохраняет выбор второй суммы после удаления первой и включает границы', () => {
+  it('переносит индекс выбранного срока после фильтрации и включает обе границы', () => {
     expect(
-      buildQuickTopUps(plan(102904), {
-        min_amount_kopeks: 60000,
-        max_amount_kopeks: 90000,
+      buildQuickTopUps(plan(102904, { autopay_period_days: 90 }), options, {
+        min_amount_kopeks: 58000,
+        max_amount_kopeks: 85000,
       }),
     ).toEqual({
       items: [
-        { amountKopeks: 60000, labelKey: 'months', count: 2 },
-        { amountKopeks: 90000, labelKey: 'months', count: 3 },
+        { amountKopeks: 58000, periodDays: 60, labelKey: 'months', count: 2 },
+        { amountKopeks: 85000, periodDays: 90, labelKey: 'months', count: 3 },
       ],
-      defaultIndex: 0,
+      defaultIndex: 1,
     });
   });
 
   it('без плана предлагает стандартные суммы', () => {
-    expect(buildQuickTopUps(null, method)).toEqual({
+    expect(buildQuickTopUps(null, options, method)).toEqual({
       items: [
-        { amountKopeks: 10000, labelKey: 'plain', count: 0 },
-        { amountKopeks: 30000, labelKey: 'plain', count: 0 },
-        { amountKopeks: 50000, labelKey: 'plain', count: 0 },
-        { amountKopeks: 100000, labelKey: 'plain', count: 0 },
+        { amountKopeks: 10000, periodDays: null, labelKey: 'plain', count: 0 },
+        { amountKopeks: 30000, periodDays: null, labelKey: 'plain', count: 0 },
+        { amountKopeks: 50000, periodDays: null, labelKey: 'plain', count: 0 },
+        { amountKopeks: 100000, periodDays: null, labelKey: 'plain', count: 0 },
+      ],
+      defaultIndex: 1,
+    });
+  });
+
+  it('при отсутствии платных сроков предлагает быстрые суммы способа оплаты', () => {
+    expect(
+      buildQuickTopUps(plan(102904), [option(30, 0)], {
+        ...method,
+        quick_amounts: [2000, 4000],
+      }),
+    ).toEqual({
+      items: [
+        { amountKopeks: 2000, periodDays: null, labelKey: 'plain', count: 0 },
+        { amountKopeks: 4000, periodDays: null, labelKey: 'plain', count: 0 },
       ],
       defaultIndex: 1,
     });
@@ -318,36 +405,40 @@ describe('buildQuickTopUps', () => {
 
   it('использует суммы способа и сбрасывает выбор, если выбранная сумма выше максимума', () => {
     expect(
-      buildQuickTopUps(null, {
+      buildQuickTopUps(null, undefined, {
         ...method,
         quick_amounts: [5000, 200000],
         max_amount_kopeks: 100000,
       }),
     ).toEqual({
-      items: [{ amountKopeks: 5000, labelKey: 'plain', count: 0 }],
+      items: [{ amountKopeks: 5000, periodDays: null, labelKey: 'plain', count: 0 }],
       defaultIndex: 0,
     });
   });
 
   it('сохраняет выбор исходного элемента среди одинаковых сумм', () => {
-    expect(buildQuickTopUps(null, { ...method, quick_amounts: [5000, 5000, 2000000] })).toEqual({
+    expect(
+      buildQuickTopUps(null, undefined, { ...method, quick_amounts: [5000, 5000, 2000000] }),
+    ).toEqual({
       items: [
-        { amountKopeks: 5000, labelKey: 'plain', count: 0 },
-        { amountKopeks: 5000, labelKey: 'plain', count: 0 },
+        { amountKopeks: 5000, periodDays: null, labelKey: 'plain', count: 0 },
+        { amountKopeks: 5000, periodDays: null, labelKey: 'plain', count: 0 },
       ],
       defaultIndex: 1,
     });
   });
 
   it('возвращает индекс -1, когда все суммы исключены', () => {
-    expect(buildQuickTopUps(plan(102904), { ...method, max_amount_kopeks: 20000 })).toEqual({
+    expect(
+      buildQuickTopUps(plan(102904), options, { ...method, max_amount_kopeks: 20000 }),
+    ).toEqual({
       items: [],
       defaultIndex: -1,
     });
   });
 
   it('сохраняет явно пустые быстрые суммы способа', () => {
-    expect(buildQuickTopUps(null, { ...method, quick_amounts: [] })).toEqual({
+    expect(buildQuickTopUps(null, undefined, { ...method, quick_amounts: [] })).toEqual({
       items: [],
       defaultIndex: -1,
     });

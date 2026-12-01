@@ -6,6 +6,7 @@ import { I18nextProvider } from 'react-i18next';
 import { MemoryRouter, useLocation } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { balanceApi } from '@/api/balance';
+import { subscriptionApi } from '@/api/subscription';
 import ru from '@/locales/ru.json';
 import type { PaymentMethod, RenewalOption, Subscription } from '@/types';
 import { WalletCard } from './WalletCard';
@@ -31,6 +32,7 @@ vi.mock('@/platform', () => ({
   }),
 }));
 vi.mock('@/api/balance', () => ({ balanceApi: { createTopUp: vi.fn() } }));
+vi.mock('@/api/subscription', () => ({ subscriptionApi: { updateAutopayPeriod: vi.fn() } }));
 
 const translations = createInstance();
 await translations.init({ lng: 'ru', resources: { ru: { translation: ru } }, initAsync: false });
@@ -57,6 +59,7 @@ const subscription: Subscription = {
   servers: [],
   autopay_enabled: true,
   autopay_days_before: 3,
+  autopay_period_days: 30,
   subscription_url: null,
   hide_subscription_link: false,
   is_active: true,
@@ -90,8 +93,8 @@ const method: PaymentMethod = {
 const payment = {
   payment_id: 'invoice-1',
   payment_url: 'https://example.com/pay',
-  amount_kopeks: 60000,
-  amount_rubles: 600,
+  amount_kopeks: 30000,
+  amount_rubles: 300,
   status: 'pending',
   expires_at: null,
 };
@@ -101,6 +104,10 @@ beforeEach(() => {
   vi.spyOn(Date, 'now').mockReturnValue(testTime);
   currency.targetCurrency = 'RUB';
   vi.mocked(balanceApi.createTopUp).mockResolvedValue(payment);
+  vi.mocked(subscriptionApi.updateAutopayPeriod).mockImplementation(async (periodDays) => ({
+    autopay_period_days: periodDays,
+    autopay_enabled: true,
+  }));
   sessionStorage.clear();
 });
 afterEach(() => {
@@ -119,11 +126,10 @@ function Location() {
   );
 }
 function renderWallet(overrides: Partial<Parameters<typeof WalletCard>[0]> = {}) {
-  return render(
+  const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+  render(
     <I18nextProvider i18n={translations}>
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { mutations: { retry: false } } })}
-      >
+      <QueryClientProvider client={client}>
         <MemoryRouter>
           <WalletCard
             balanceKopeks={102904}
@@ -137,18 +143,58 @@ function renderWallet(overrides: Partial<Parameters<typeof WalletCard>[0]> = {})
       </QueryClientProvider>
     </I18nextProvider>,
   );
+  return client;
 }
 
-it('показывает покрытие трёх продлений, дату списания и пополнение на два месяца', () => {
+function deferPeriodUpdate() {
+  let resolvePeriod!: (periodDays: number) => void;
+  vi.mocked(subscriptionApi.updateAutopayPeriod).mockReturnValueOnce(
+    new Promise((resolve) => {
+      resolvePeriod = (periodDays) =>
+        resolve({ autopay_period_days: periodDays, autopay_enabled: true });
+    }),
+  );
+  return resolvePeriod;
+}
+
+it('показывает покрытие на три месяца, дату списания и цены сроков тарифа', () => {
   renderWallet();
-  expect(screen.getByText('Хватит на 3 продления')).toBeTruthy();
+  expect(screen.getByText('Хватит на 3 месяца')).toBeTruthy();
   const date = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'long',
     ...(chargeDate.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}),
   }).format(chargeDate);
   expect(screen.getByText(`${date} автопродление спишет 300 ₽ с баланса`)).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Пополнить на 600\u00A0₽' })).toBeTruthy();
+  const quickAmounts = within(screen.getByRole('group', { name: 'Быстрые суммы' }));
+  expect(
+    quickAmounts.getByRole('button', { name: '1 месяц 300\u00A0₽', pressed: true }),
+  ).toBeTruthy();
+  expect(quickAmounts.getByRole('button', { name: '2 месяца 580\u00A0₽' })).toBeTruthy();
+  expect(quickAmounts.getByRole('button', { name: '3 месяца 850\u00A0₽' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Пополнить на 300\u00A0₽' })).toBeTruthy();
+  expect(screen.queryByText(/С учётом/)).toBeNull();
+  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
+});
+
+it.each([
+  [40000, '1 месяц', 300],
+  [60000, '2 месяца', 580],
+  [145000, '5 месяцев', 850],
+  [50000, '45 дней', 450],
+])('при балансе %i показывает покрытие на %s и ближайшее списание', (balance, period, charge) => {
+  renderWallet({
+    balanceKopeks: balance,
+    subscription: { ...subscription, autopay_period_days: 90 },
+    renewalOptions: [
+      ...renewalOptions,
+      { ...renewalOptions[0], period_days: 45, price_kopeks: 45000, price_rubles: 450 },
+    ],
+  });
+  const status = within(screen.getByRole('status'));
+  expect(status.getByText('850 ₽ / 90 дн.')).toBeTruthy();
+  expect(status.getByText(`Хватит на ${period}`)).toBeTruthy();
+  expect(status.getByText(new RegExp(`автопродление спишет ${charge} ₽ с баланса$`))).toBeTruthy();
 });
 
 it.each([subscription.tariff_name, undefined])(
@@ -172,7 +218,7 @@ it.each([subscription.tariff_name, undefined])(
       tariffName ? `${tariffName} + 1 устройство` : '+ 1 устройство',
     );
     expect(status.getByText('450 ₽ / 30 дн.')).toBeTruthy();
-    expect(status.getByText('Хватит на 2 продления')).toBeTruthy();
+    expect(status.getByText('Хватит на 2 месяца')).toBeTruthy();
   },
 );
 
@@ -191,18 +237,41 @@ it('не показывает дополнительные устройства 
   expect(within(screen.getByRole('status')).queryByText(/устройств/)).toBeNull();
 });
 
-it('округляет нехватку вверх до рубля и выбирает её для пополнения', () => {
-  renderWallet({ balanceKopeks: 12050 });
-  expect(screen.getByText('Не хватает 180 ₽ на продление')).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Пополнить на 180\u00A0₽' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: '+ 1 месяц 480\u00A0₽' })).toBeTruthy();
+it('при балансе 50 рублей показывает нехватку и предлагает полные цены тарифа', () => {
+  renderWallet({
+    balanceKopeks: 5000,
+    subscription: { ...subscription, autopay_period_days: 90 },
+  });
+  const status = within(screen.getByRole('status'));
+  expect(status.getByText('Не хватает 250 ₽ на продление')).toBeTruthy();
+  expect(status.getByText(/автопродление спишет 850 ₽ само$/)).toBeTruthy();
+  const quickAmounts = within(screen.getByRole('group', { name: 'Быстрые суммы' }));
+  expect(quickAmounts.getByRole('button', { name: '1 месяц 300\u00A0₽' })).toBeTruthy();
+  const twoMonths = quickAmounts.getByRole('button', { name: '2 месяца 580\u00A0₽' });
+  const threeMonths = quickAmounts.getByRole('button', {
+    name: '3 месяца 850\u00A0₽',
+    pressed: true,
+  });
+  expect(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' })).toBeTruthy();
+  expect(screen.queryByText(/С учётом/)).toBeNull();
+  fireEvent.click(twoMonths);
+  expect(screen.getByText('Автопродление будет продлевать на 2 месяца за 580 ₽')).toBeTruthy();
+  fireEvent.click(threeMonths);
+  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
 });
 
-it('предлагает включить автопродление на странице подписки', () => {
+it('при выключенном автопродлении предлагает включить его на странице подписки', async () => {
   renderWallet({ subscription: { ...subscription, autopay_enabled: false } });
   expect(screen.getByRole('link', { name: 'Включить' }).getAttribute('href')).toBe(
     '/subscriptions/42',
   );
+  fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
+  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' }));
+  await waitFor(() =>
+    expect(balanceApi.createTopUp).toHaveBeenCalledWith(85000, 'yookassa', 'sbp'),
+  );
+  expect(subscriptionApi.updateAutopayPeriod).not.toHaveBeenCalled();
 });
 
 it('предлагает ручное продление законченной подписки при достаточном балансе', () => {
@@ -227,10 +296,87 @@ it('СБП стоит первым и выбран по умолчанию, хо
   expect(options.map((button) => button.textContent)).toEqual(['🏦 СБП', '💳 Карта']);
   expect(options[0].getAttribute('aria-pressed')).toBe('true');
 
-  fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 600\u00A0₽' }));
+  fireEvent.click(screen.getByRole('button', { name: '1 месяц 300\u00A0₽' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 300\u00A0₽' }));
   await waitFor(() =>
-    expect(balanceApi.createTopUp).toHaveBeenCalledWith(60000, 'yookassa', 'sbp'),
+    expect(balanceApi.createTopUp).toHaveBeenCalledWith(30000, 'yookassa', 'sbp'),
   );
+  expect(subscriptionApi.updateAutopayPeriod).not.toHaveBeenCalled();
+});
+
+it('меняет срок и обновляет запросы перед созданием счёта на три месяца', async () => {
+  const resolvePeriod = deferPeriodUpdate();
+  const updatePeriod = vi.mocked(subscriptionApi.updateAutopayPeriod);
+  const client = renderWallet({
+    methods: [method, { ...method, id: 'other', name: 'Другой' }],
+  });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
+  expect(screen.getByText('Автопродление будет продлевать на 3 месяца за 850 ₽')).toBeTruthy();
+  const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Пополнить на 850\u00A0₽' });
+  act(() => {
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+  });
+
+  expect(updatePeriod).toHaveBeenCalledExactlyOnceWith(90, 42);
+  expect(balanceApi.createTopUp).not.toHaveBeenCalled();
+  expect(invalidate).not.toHaveBeenCalled();
+  expect(submit.disabled).toBe(true);
+  for (const name of ['1 месяц 300\u00A0₽', 'Другой', '💳 Карта']) {
+    expect(screen.getByRole<HTMLButtonElement>('button', { name }).disabled).toBe(true);
+  }
+  expect(screen.getByRole<HTMLInputElement>('textbox', { name: 'Другая сумма' }).disabled).toBe(
+    true,
+  );
+
+  await act(async () => resolvePeriod(90));
+  const createTopUp = vi.mocked(balanceApi.createTopUp);
+  await waitFor(() =>
+    expect(createTopUp).toHaveBeenCalledExactlyOnceWith(85000, 'yookassa', 'sbp'),
+  );
+  expect(updatePeriod.mock.invocationCallOrder[0]).toBeLessThan(
+    createTopUp.mock.invocationCallOrder[0],
+  );
+  for (const queryKey of [['subscription'], ['subscriptions-list'], ['renewal-options']]) {
+    expect(invalidate).toHaveBeenCalledWith({ queryKey });
+  }
+});
+
+it('показывает ошибку смены срока и позволяет повторить попытку без создания первого счёта', async () => {
+  vi.mocked(subscriptionApi.updateAutopayPeriod).mockRejectedValueOnce(new Error('Unavailable'));
+  renderWallet();
+  fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
+  const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Пополнить на 850\u00A0₽' });
+  fireEvent.click(submit);
+  expect(await screen.findByRole('alert')).toHaveProperty(
+    'textContent',
+    'Не удалось сменить срок автопродления. Попробуйте ещё раз.',
+  );
+  expect(balanceApi.createTopUp).not.toHaveBeenCalled();
+  expect(submit.disabled).toBe(false);
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(balanceApi.createTopUp).toHaveBeenCalledExactlyOnceWith(85000, 'yookassa', 'sbp'),
+  );
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('различает сроки с одинаковыми суммами пополнения', () => {
+  renderWallet({
+    balanceKopeks: 55000,
+    subscription: { ...subscription, autopay_period_days: 90 },
+    renewalOptions: [
+      renewalOptions[0],
+      renewalOptions[1],
+      { ...renewalOptions[2], price_kopeks: 30000, price_rubles: 300 },
+    ],
+  });
+  expect(screen.getByRole('button', { name: '3 месяца 300\u00A0₽', pressed: true })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: '1 месяц 300\u00A0₽' }));
+  expect(screen.getByRole('button', { name: '1 месяц 300\u00A0₽', pressed: true })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '3 месяца 300\u00A0₽', pressed: false })).toBeTruthy();
+  expect(screen.getByText('Автопродление будет продлевать на 1 месяц за 300 ₽')).toBeTruthy();
 });
 
 it('два последовательных нажатия создают один счёт с выбранным СБП', async () => {
@@ -243,13 +389,13 @@ it('два последовательных нажатия создают оди
   renderWallet();
   fireEvent.click(screen.getByRole('button', { name: '💳 Карта' }));
   fireEvent.click(screen.getByRole('button', { name: '🏦 СБП' }));
-  const submit = screen.getByRole('button', { name: 'Пополнить на 600\u00A0₽' });
+  const submit = screen.getByRole('button', { name: 'Пополнить на 300\u00A0₽' });
   act(() => {
     fireEvent.click(submit);
     fireEvent.click(submit);
   });
   await waitFor(() => expect(balanceApi.createTopUp).toHaveBeenCalledTimes(1));
-  expect(balanceApi.createTopUp).toHaveBeenCalledWith(60000, 'yookassa', 'sbp');
+  expect(balanceApi.createTopUp).toHaveBeenCalledWith(30000, 'yookassa', 'sbp');
   expect((submit as HTMLButtonElement).disabled).toBe(true);
   await act(async () => resolvePayment(payment));
   expect(await screen.findByText(ru.balance.paymentReady)).toBeTruthy();
@@ -261,25 +407,33 @@ it('сохраняет выбранную сумму при ошибке соз�
     response: { data: { detail: 'Платёж временно недоступен' } },
   });
   renderWallet();
-  fireEvent.click(screen.getByRole('button', { name: '3 месяца 900\u00A0₽' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 900\u00A0₽' }));
+  fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' }));
   expect(await screen.findByRole('alert')).toHaveProperty(
     'textContent',
     'Платёж временно недоступен',
   );
   expect(
-    screen.getByRole('button', { name: '3 месяца 900\u00A0₽' }).getAttribute('aria-pressed'),
+    screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }).getAttribute('aria-pressed'),
   ).toBe('true');
 });
 
-it('ручной ввод снимает выбор, а быстрая сумма очищает поле', () => {
+it('ручной ввод снимает выбор срока, а быстрая сумма очищает поле', async () => {
   renderWallet();
   const input = screen.getByRole('textbox', { name: 'Другая сумма' });
+  fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
   fireEvent.change(input, { target: { value: '250' } });
-  expect(screen.getByRole('button', { name: 'Пополнить на 250\u00A0₽' })).toBeTruthy();
+  const submit = screen.getByRole('button', { name: 'Пополнить на 250\u00A0₽' });
   expect(screen.queryByRole('button', { name: /месяц/, pressed: true })).toBeNull();
+  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: '1 месяц 300\u00A0₽' }));
   expect((input as HTMLInputElement).value).toBe('');
+  fireEvent.change(input, { target: { value: '250' } });
+  fireEvent.click(submit);
+  await waitFor(() =>
+    expect(balanceApi.createTopUp).toHaveBeenCalledWith(25000, 'yookassa', 'sbp'),
+  );
+  expect(subscriptionApi.updateAutopayPeriod).not.toHaveBeenCalled();
 });
 
 it.each(['', '9', '10001', '-5', 'abc'])('запрещает оплату недопустимой суммы «%s»', (value) => {
@@ -292,14 +446,23 @@ it.each(['', '9', '10001', '-5', 'abc'])('запрещает оплату нед
   );
 });
 
-it.each(['stars', 'antilopay', 'foreign'])('переводит особый способ %s на экран суммы', (id) => {
-  if (id === 'foreign') currency.targetCurrency = 'USD';
-  const selectedMethod = id === 'foreign' ? method : { ...method, id };
-  renderWallet({ methods: [selectedMethod] });
-  fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 600\u00A0₽' }));
-  expect(screen.getByText(`/balance/top-up/${selectedMethod.id}?amount=600`)).toBeTruthy();
-  expect(balanceApi.createTopUp).not.toHaveBeenCalled();
-});
+it.each(['stars', 'antilopay', 'foreign'])(
+  'для особого способа %s меняет срок до перехода на экран суммы',
+  async (id) => {
+    if (id === 'foreign') currency.targetCurrency = 'USD';
+    const selectedMethod = id === 'foreign' ? method : { ...method, id };
+    const resolvePeriod = deferPeriodUpdate();
+    renderWallet({ methods: [selectedMethod] });
+    fireEvent.click(screen.getByRole('button', { name: '2 месяца 580\u00A0₽' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 580\u00A0₽' }));
+    const paymentPath = `/balance/top-up/${selectedMethod.id}?amount=580`;
+    expect(subscriptionApi.updateAutopayPeriod).toHaveBeenCalledExactlyOnceWith(60, 42);
+    expect(screen.queryByText(paymentPath)).toBeNull();
+    await act(async () => resolvePeriod(60));
+    expect(screen.getByText(paymentPath)).toBeTruthy();
+    expect(balanceApi.createTopUp).not.toHaveBeenCalled();
+  },
+);
 
 it('скрывает пополнение, когда нет доступных способов', () => {
   renderWallet({ methods: [{ ...method, is_available: false }] });
@@ -308,8 +471,8 @@ it('скрывает пополнение, когда нет доступных 
 });
 
 it.each([
-  [102904, 'Ближайшее автопродление — сегодня, спишет 300 ₽ с баланса'],
-  [12050, 'Автопродление спишет 300 ₽ с баланса, как только хватит денег'],
+  [60000, 'Ближайшее автопродление — сегодня, спишет 580 ₽ с баланса'],
+  [12050, 'Автопродление спишет 850 ₽ с баланса, как только хватит денег'],
 ])(
   'при прошедшей дате списания и балансе %i не предлагает пополнить задним числом',
   (balanceKopeks, text) => {
@@ -317,7 +480,7 @@ it.each([
     soon.setDate(soon.getDate() + 2);
     renderWallet({
       balanceKopeks,
-      subscription: { ...subscription, end_date: soon.toISOString() },
+      subscription: { ...subscription, end_date: soon.toISOString(), autopay_period_days: 90 },
     });
     expect(screen.getByText(text)).toBeTruthy();
   },
@@ -329,6 +492,17 @@ it('у законченной подписки с нехваткой предл�
   expect(screen.getByText('Не хватает 180 ₽ на продление')).toBeTruthy();
   expect(screen.queryByRole('link', { name: /^Продлить/ })).toBeNull();
   expect(screen.queryByText(/автопродление спишет/i)).toBeNull();
+});
+
+it('у законченной подписки пополняет баланс без смены срока автопродления', async () => {
+  renderWallet({ subscription: { ...subscription, status: 'expired' } });
+  fireEvent.click(screen.getByRole('button', { name: '3 месяца 850\u00A0₽' }));
+  expect(screen.queryByText(/Автопродление будет продлевать/)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Пополнить на 850\u00A0₽' }));
+  await waitFor(() =>
+    expect(balanceApi.createTopUp).toHaveBeenCalledExactlyOnceWith(85000, 'yookassa', 'sbp'),
+  );
+  expect(subscriptionApi.updateAutopayPeriod).not.toHaveBeenCalled();
 });
 
 it('добавляет год к дате списания в другом году', () => {
@@ -373,11 +547,10 @@ it('выбирает первый доступный способ и перес�
   expect(screen.queryByRole('button', { name: '🏦 СБП' })).toBeNull();
 });
 
-it('для периода не кратного месяцу показывает дни с прибавкой при нехватке', () => {
+it('для срока не кратного 30 дням показывает дни и полную цену', () => {
   renderWallet({
     balanceKopeks: 12050,
     renewalOptions: [{ ...renewalOptions[0], period_days: 7 }],
   });
-  expect(screen.getByRole('button', { name: '+ 7 дней 480\u00A0₽' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: '+ 14 дней 780\u00A0₽' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: '7 дней 300\u00A0₽', pressed: true })).toBeTruthy();
 });

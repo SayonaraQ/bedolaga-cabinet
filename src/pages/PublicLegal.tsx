@@ -3,11 +3,26 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { infoApi } from '../api/info';
+import { infoPagesApi } from '../api/infoPages';
 import { formatContent } from '../utils/legalContent';
 import LanguageSwitcher from '../components/LanguageSwitcher';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
 
-export type PublicLegalDoc = 'offer' | 'privacy' | 'recurrent';
+export type PublicLegalDoc = 'offer' | 'privacy' | 'recurrent' | 'consent';
+
+// Согласие на обработку ПДн по 152-ФЗ — отдельный документ (с 01.09.2025 его нельзя
+// совмещать с офертой или политикой). Своего типа документа в боте нет, поэтому он
+// живёт инфо-страницей с этим slug и редактируется в админке «Инфо-страницы».
+export const CONSENT_PAGE_SLUG = 'consent-to-data';
+
+export async function fetchConsentDocument(
+  language?: string,
+): Promise<{ content: string; updated_at: string | null }> {
+  const page = await infoPagesApi.getPageBySlug(CONSENT_PAGE_SLUG);
+  const content =
+    (language && page.content[language]) || page.content.ru || Object.values(page.content)[0] || '';
+  return { content, updated_at: page.updated_at };
+}
 
 interface PublicLegalProps {
   doc: PublicLegalDoc;
@@ -39,6 +54,12 @@ const DOC_CONFIG: Record<
     titleKey: 'footer.recurrent',
     titleFallback: 'Рекуррентные платежи',
     fetch: infoApi.getRecurrentPayments,
+  },
+  consent: {
+    queryKey: 'consent-to-data',
+    titleKey: 'footer.consent',
+    titleFallback: 'Согласие на обработку персональных данных',
+    fetch: fetchConsentDocument,
   },
 };
 

@@ -311,6 +311,7 @@ function App() {
         <Route path="/offer" element={<PublicLegal doc="offer" />} />
         <Route path="/privacy" element={<PublicLegal doc="privacy" />} />
         <Route path="/recurrent-payments" element={<PublicLegal doc="recurrent" />} />
+        <Route path="/consent" element={<PublicLegal doc="consent" />} />
         <Route
           path="/merge/:mergeToken"
           element={

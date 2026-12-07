@@ -9386,7 +9386,8 @@
   "footer": {
     "offer": "Public Offer",
     "privacy": "Privacy Policy",
-    "recurrent": "Recurring Payments"
+    "recurrent": "Recurring Payments",
+    "consent": "Personal data processing consent"
   },
   "lite": {
     "status": {

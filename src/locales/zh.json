@@ -9212,7 +9212,8 @@
   "footer": {
     "offer": "公开要约",
     "privacy": "隐私政策",
-    "recurrent": "定期付款"
+    "recurrent": "定期付款",
+    "consent": "个人数据处理同意书"
   },
   "lite": {
     "status": {

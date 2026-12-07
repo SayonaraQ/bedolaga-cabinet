@@ -6,7 +6,7 @@ interface LegalLink {
   href: string;
   labelKey: string;
   fallback: string;
-  visibilityKey: keyof InfoVisibility;
+  visibilityKey?: keyof InfoVisibility;
 }
 
 const LINKS: LegalLink[] = [
@@ -21,6 +21,11 @@ const LINKS: LegalLink[] = [
     labelKey: 'footer.privacy',
     fallback: 'Политика конфиденциальности',
     visibilityKey: 'privacy',
+  },
+  {
+    href: '/consent',
+    labelKey: 'footer.consent',
+    fallback: 'Согласие на обработку персональных данных',
   },
   {
     href: '/recurrent-payments',
@@ -44,7 +49,9 @@ export default function LegalFooter({ className = '' }: LegalFooterProps) {
     queryFn: infoApi.getVisibility,
     staleTime: 60_000,
   });
-  const links = LINKS.filter((link) => visibility?.[link.visibilityKey] !== false);
+  const links = LINKS.filter(
+    (link) => !link.visibilityKey || visibility?.[link.visibilityKey] !== false,
+  );
 
   return (
     // Ссылки разведены зазором, без «·» между ними: на узком экране ряд

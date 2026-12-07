@@ -55,6 +55,7 @@ describe('LegalFooter', () => {
     await waitFor(() => expect(screen.queryByText('Рекуррентные платежи')).toBeNull());
     expect(screen.getByText('Публичная оферта')).toBeTruthy();
     expect(screen.getByText('Политика конфиденциальности')).toBeTruthy();
+    expect(screen.getByText('Согласие на обработку персональных данных')).toBeTruthy();
   });
 
   it('показывает все документы, когда все включены', async () => {
@@ -63,7 +64,7 @@ describe('LegalFooter', () => {
 
     await waitFor(() => expect(getVisibility).toHaveBeenCalled());
     expect(screen.getByText('Рекуррентные платежи')).toBeTruthy();
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByRole('link')).toHaveLength(4);
   });
 
   it('оставляет все ссылки, если видимость не загрузилась', async () => {
@@ -71,6 +72,6 @@ describe('LegalFooter', () => {
     renderFooter();
 
     await waitFor(() => expect(getVisibility).toHaveBeenCalled());
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    expect(screen.getAllByRole('link')).toHaveLength(4);
   });
 });

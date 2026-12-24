@@ -98,10 +98,9 @@ export function ReferralInviteCard({
   const earnedDays = info.total_earnings_days ?? 0;
   // Полдень: дата без часового пояса не должна съехать на соседний день.
   const promoDay = terms?.promo_until
-    ? new Date(`${terms.promo_until}T12:00:00`).toLocaleDateString(i18n.language, {
-        day: 'numeric',
-        month: 'long',
-      })
+    ? new Date(`${terms.promo_until}T12:00:00`)
+        .toLocaleDateString(i18n.language, { day: 'numeric', month: 'long' })
+        .replace(/ /g, '\u00a0')
     : null;
 
   return (

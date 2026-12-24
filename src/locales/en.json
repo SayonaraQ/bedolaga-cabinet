@@ -1405,6 +1405,7 @@
     },
     "invite": {
       "title": "Invite a friend",
+      "promo": "New Year offer: everything doubled until {{date}}",
       "friend": "Your friend gets +{{amount}}",
       "friendHint": "on their first top-up",
       "friendHintMin": "on a first top-up of {{min}} or more",
@@ -1432,7 +1433,7 @@
     "copyLink": "Copy",
     "copied": "Copied!",
     "shareButton": "Share",
-    "shareMessage": "Join me on {{botName}} and earn up to {{percent}}% cashback!",
+    "shareMessageFriend": "Join {{botName}} with my link and get {{amount}} on your balance after your first payment!",
     "shareHint": "Share this link with friends. When they sign up and make a purchase, you'll earn {{percent}}% commission!",
     "stats": {
       "totalReferrals": "Total Referrals",

@@ -39,7 +39,7 @@ export function ReferralInviteCard({
   onCopy: (link: string, kind: ReferralLinkKind) => void;
   onShare: (link: string) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { formatAmount, formatWithCurrency, convertAmount, currencySymbol } = useCurrency();
   const { isDark } = useTheme();
   const g = getGlassColors(isDark);
@@ -96,6 +96,13 @@ export function ReferralInviteCard({
   }
 
   const earnedDays = info.total_earnings_days ?? 0;
+  // Полдень: дата без часового пояса не должна съехать на соседний день.
+  const promoDay = terms?.promo_until
+    ? new Date(`${terms.promo_until}T12:00:00`).toLocaleDateString(i18n.language, {
+        day: 'numeric',
+        month: 'long',
+      })
+    : null;
 
   return (
     <Card>
@@ -123,7 +130,14 @@ export function ReferralInviteCard({
       </div>
 
       <div className="mt-6 space-y-4 border-t border-dark-700/50 pt-5">
-        <h2 className="font-semibold text-dark-100">{t('referral.invite.title')}</h2>
+        <div>
+          <h2 className="font-semibold text-dark-100">{t('referral.invite.title')}</h2>
+          {promoDay && (
+            <p className="mt-1 text-sm font-semibold text-accent-400">
+              {t('referral.invite.promo', { date: promoDay })}
+            </p>
+          )}
+        </div>
 
         {perks.length > 0 && (
           <div

@@ -520,6 +520,8 @@ export interface ReferralTerms {
   inviter_bonus_rubles: number;
   max_commission_payments: number;
   partner_section_visible?: boolean;
+  /** Последний день временной акции (ГГГГ-ММ-ДД), пока она открыта. */
+  promo_until?: string | null;
   /**
    * Under the `levels` scheme the flat fields above govern nothing: payouts come
    * from the reward-level table. `level_descriptions` is generated server-side

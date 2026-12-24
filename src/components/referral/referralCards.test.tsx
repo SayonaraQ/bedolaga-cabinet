@@ -137,6 +137,29 @@ describe('карточка приглашения', () => {
     expect(perks).not.toMatch(/,00/);
   });
 
+  it('во время акции видны удвоенные условия и последний день', () => {
+    renderInvite({
+      info: info({ commission_percent: 10 }),
+      terms: terms({
+        commission_percent: 10,
+        first_topup_bonus_kopeks: 20000,
+        first_topup_bonus_rubles: 200,
+        inviter_bonus_kopeks: 20000,
+        inviter_bonus_rubles: 200,
+        promo_until: '2027-01-10',
+      }),
+    });
+
+    expect(screen.getByText('Новогодняя акция: удваиваем всё до 10 января')).toBeTruthy();
+    expect(flat(screen.getByTestId('referral-perks').textContent)).toContain('Вам +200 ₽ и 10%');
+  });
+
+  it('без акции строки про неё нет', () => {
+    renderInvite({ terms: terms({ promo_until: null }) });
+
+    expect(screen.queryByText(/акция/)).toBeNull();
+  });
+
   it('процент — личный из info: у партнёра он выше общего', () => {
     renderInvite({ info: info({ commission_percent: 15 }) });
 

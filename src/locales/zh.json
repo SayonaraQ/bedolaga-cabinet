@@ -1349,6 +1349,7 @@
     },
     "invite": {
       "title": "邀请好友",
+      "promo": "新年活动：{{date}}前奖励全部翻倍",
       "friend": "好友获得 +{{amount}}",
       "friendHint": "首次充值时",
       "friendHintMin": "首次充值满 {{min}} 时",
@@ -1376,7 +1377,7 @@
     "copyLink": "复制",
     "copied": "已复制！",
     "shareButton": "分享",
-    "shareMessage": "通过我的链接加入 {{botName}}，获取高达 {{percent}}% 返现！",
+    "shareMessageFriend": "通过我的链接加入 {{botName}}，首次付款后余额可获得 {{amount}}！",
     "shareHint": "分享链接给朋友。当他们注册并付款后，您将获得 {{percent}}% 佣金！",
     "stats": {
       "totalReferrals": "总推荐数",

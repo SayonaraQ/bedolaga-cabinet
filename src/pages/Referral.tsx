@@ -557,7 +557,12 @@ export default function Referral() {
       ? terms?.referee_bonus_description
         ? t('referral.shareMessageBonus', { bonus: terms.referee_bonus_description, botName })
         : t('referral.shareMessagePlain', { botName })
-      : t('referral.shareMessage', { percent: info?.commission_percent || 0, botName });
+      : terms?.first_topup_bonus_rubles
+        ? t('referral.shareMessageFriend', {
+            amount: formatWithCurrency(terms.first_topup_bonus_rubles, 0),
+            botName,
+          })
+        : t('referral.shareMessagePlain', { botName });
 
     if (navigator.share) {
       navigator

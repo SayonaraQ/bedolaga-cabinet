@@ -26,6 +26,7 @@ import {
   WINTER_PALETTE,
 } from './snowPaint';
 import { createSurfaceTracker, type SurfaceTracker } from './surfaceTracker';
+import { SNOW_HIT, type SnowHitDetail } from './snowTarget';
 import { heldAt, nextTouchMode, SCOOP_AFTER_MS, type TouchMode } from './snowTouch';
 import { SnowWorld } from './snowWorld';
 
@@ -127,6 +128,10 @@ export class SnowScene {
       heaviest: this.compact ? 2300 : 5000,
       most: this.compact ? 9 : 12,
       crumbs: this.compact ? 140 : 420,
+      onHit: (element, way) => {
+        const detail: SnowHitDetail = { way };
+        (element as Element).dispatchEvent(new CustomEvent(SNOW_HIT, { detail }));
+      },
     });
     this.piles = new PileViews(
       layers.page,
@@ -321,6 +326,7 @@ export class SnowScene {
   private onMeasure() {
     this.pageWidth = this.layers.page.clientWidth;
     this.world.setShelves(this.tracker.surfaces, (element) => !(element as Element).isConnected);
+    this.world.setTargets(this.tracker.targets);
     this.piles.sync(this.tracker.surfaces);
     this.balls.sync(this.world.balls.all, this.world.balls.held);
     this.growSoon();

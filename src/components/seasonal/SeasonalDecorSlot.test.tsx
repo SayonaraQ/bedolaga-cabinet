@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setSnowPresence } from '@/components/snow/snowPresence';
+import { DOWN_SECONDS, RISE_SECONDS, SNOW_HIT } from '@/components/snow/snowTarget';
 import type { Season } from '@/theme/appearance';
 import { SeasonalDecorSlot } from './SeasonalDecorSlot';
 
@@ -21,7 +22,8 @@ const expected = {
       ['SnowCap', 'left:10px;top:-17px;width:min(171px,48cqw);height:28px'],
       ['Snowman', 'right:-2px;top:-66px;width:min(76px,22cqw);height:82px'],
     ],
-    connect: [['SnowRight', 'right:6px;top:-17px;width:min(158px,55cqw);height:25px']],
+    // 2026-12-25: снег с кнопки «Подключить устройство» убран.
+    connect: [],
     renew: [['SnowFull', 'left:4px;right:4px;top:-18px;height:25px']],
   },
   spring: {
@@ -125,6 +127,7 @@ for (const season of ['winter', 'spring', 'summer'] as const) {
       </>,
     );
     const ids = [...container.querySelectorAll('[id]')].map((node) => node.id);
+    if (expected[season][slot].length === 0) return;
     expect(ids.length).toBeGreaterThan(0);
     expect(new Set(ids).size).toBe(ids.length);
     for (const svg of container.querySelectorAll('svg')) {
@@ -165,11 +168,7 @@ it.each(['drawn', 'wait'] as const)('leaves only the snowman to real snow (%s)',
   const art = [...container.querySelectorAll('[data-seasonal-art]')];
   expect(art.map((piece) => piece.getAttribute('data-seasonal-art'))).toEqual(['Snowman']);
   const drifts = [...container.querySelectorAll('[data-snow-drift]')];
-  expect(drifts.map((slot) => slot.getAttribute('data-snow-drift'))).toEqual([
-    'left',
-    'right',
-    'full',
-  ]);
+  expect(drifts.map((slot) => slot.getAttribute('data-snow-drift'))).toEqual(['left', 'full']);
   for (const slot of drifts) expect(slot.firstElementChild?.tagName).toBe('BUTTON');
 });
 
@@ -183,4 +182,32 @@ it('keeps other seasons untouched by snow', () => {
   );
   expect(container.querySelector('[data-seasonal-art="LeafDrift"]')).not.toBeNull();
   expect(container.querySelector('[data-snow-drift]')).toBeNull();
+});
+
+it('the snowman falls apart from a snowball and puts himself back together', () => {
+  vi.useFakeTimers();
+  try {
+    Object.assign(theme, { season: 'winter', seasonalActive: true, isLight: false });
+    const { container } = render(
+      <SeasonalDecorSlot slot="corner">
+        <button type="button">Action</button>
+      </SeasonalDecorSlot>,
+    );
+    const snowman = container.querySelector<HTMLElement>('[data-snow-target]');
+    if (!snowman) throw new Error('no snowman');
+    const state = () => snowman.dataset.snowTarget;
+    expect(state()).toBe('up');
+    act(() => {
+      snowman.dispatchEvent(new CustomEvent(SNOW_HIT, { detail: { way: -1 } }));
+    });
+    expect(state()).toBe('down');
+    expect(snowman.style.getPropertyValue('--hit-way')).toBe('-1');
+    act(() => vi.advanceTimersByTime(DOWN_SECONDS * 1000));
+    expect(state()).toBe('rising');
+    act(() => vi.advanceTimersByTime(RISE_SECONDS * 1000));
+    expect(state()).toBe('up');
+    expect(snowman.style.getPropertyValue('--hit-way')).toBe('');
+  } finally {
+    vi.useRealTimers();
+  }
 });

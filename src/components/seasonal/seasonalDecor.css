@@ -14,3 +14,144 @@
 .seasonal-decor-day svg {
   filter: drop-shadow(0 2px 3px rgba(60, 100, 140, 0.28));
 }
+
+/* Снеговик от снежка рассыпается и собирается обратно. Времена — snowTarget.ts.
+   Координаты — в единицах рисунка 88×96: ноги у точки (44, 91). */
+[data-snow-target] [data-part] {
+  transform-box: view-box;
+  transform-origin: 44px 91px;
+}
+
+[data-snow-target="down"] [data-part] {
+  animation: snowman-crumble 0.28s ease-in both;
+}
+
+[data-snow-target="down"] [data-part="arms"] {
+  opacity: 0;
+  animation: none;
+}
+
+[data-snow-target="down"] [data-part="shadow"] {
+  animation: none;
+}
+
+[data-snow-target="down"] [data-part="scarf"] {
+  transform-origin: 53px 42px;
+  animation: snowman-scarf-falls 0.5s ease-in both;
+}
+
+[data-snow-target="down"] [data-part="hat"] {
+  transform-origin: 44px 12px;
+  animation: snowman-hat-falls 0.85s linear both;
+}
+
+[data-snow-target="rising"] [data-part="base"] {
+  animation: snowman-ball-rises 0.6s both;
+}
+
+[data-snow-target="rising"] [data-part="torso"] {
+  transform-origin: 44px 65px;
+  animation: snowman-ball-rises 0.55s 0.35s both;
+}
+
+[data-snow-target="rising"] [data-part="head"] {
+  transform-origin: 44px 38px;
+  animation: snowman-ball-rises 0.5s 0.65s both;
+}
+
+[data-snow-target="rising"] [data-part="arms"] {
+  transform-origin: 44px 50px;
+  animation: snowman-ball-rises 0.4s 0.95s both;
+}
+
+[data-snow-target="rising"] [data-part="scarf"] {
+  transform-origin: 53px 42px;
+  animation: snowman-scarf-returns 0.5s 0.9s ease-out both;
+}
+
+[data-snow-target="rising"] [data-part="hat"] {
+  transform-origin: 44px 12px;
+  animation: snowman-hat-returns 0.75s 1.05s both;
+}
+
+@keyframes snowman-crumble {
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--hit-way, 1) * 6px), 0) scale(1.35, 0.2);
+  }
+}
+
+@keyframes snowman-ball-rises {
+  0% {
+    opacity: 0;
+    transform: scale(0.1);
+  }
+  30% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1.09, 1.05);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes snowman-scarf-falls {
+  100% {
+    transform: translate(calc(var(--hit-way, 1) * -10px - 6px), 36px) rotate(64deg);
+  }
+}
+
+/* Отдельное имя: с прежним браузер не начал бы анимацию заново. */
+@keyframes snowman-scarf-returns {
+  0% {
+    transform: translate(calc(var(--hit-way, 1) * -10px - 6px), 36px) rotate(64deg);
+  }
+}
+
+/* Подлетает, переворачивается и ложится на кучку. */
+@keyframes snowman-hat-falls {
+  0% {
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+  35% {
+    transform: translate(calc(var(--hit-way, 1) * 6px), -20px)
+      rotate(calc(var(--hit-way, 1) * 70deg));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
+  }
+  85% {
+    transform: translate(calc(var(--hit-way, 1) * 12px), 58px)
+      rotate(calc(var(--hit-way, 1) * 196deg));
+  }
+  92% {
+    transform: translate(calc(var(--hit-way, 1) * 12px), 54px)
+      rotate(calc(var(--hit-way, 1) * 190deg));
+  }
+  100% {
+    transform: translate(calc(var(--hit-way, 1) * 12px), 57px)
+      rotate(calc(var(--hit-way, 1) * 192deg));
+  }
+}
+
+@keyframes snowman-hat-returns {
+  0% {
+    transform: translate(calc(var(--hit-way, 1) * 12px), 57px)
+      rotate(calc(var(--hit-way, 1) * 192deg));
+    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
+  }
+  60% {
+    transform: translate(calc(var(--hit-way, 1) * 3px), -16px)
+      rotate(calc(var(--hit-way, 1) * 14deg));
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  88% {
+    transform: translate(0, 2px);
+  }
+  100% {
+    transform: none;
+  }
+}

@@ -1,5 +1,5 @@
 import { DRIFT_SECONDS, driftKindOf, driftProfile, driftShare } from './seasonalDrift';
-import type { Shelf } from './snowBalls';
+import type { Shelf, Target } from './snowBalls';
 import { headroomAbove, type Rect, SnowField } from './snowField';
 
 /**
@@ -26,6 +26,8 @@ const SURFACES = [
   // Карточки списков админки: общего класса у них нет, только один и тот же набор.
   'main .rounded-xl.border.bg-dark-800\\/50',
 ].join(', ');
+/** Снеговик зимней темы, пока он цел. */
+const TARGETS = '[data-snow-target="up"]';
 const FIELDS = 'input, textarea, select, table, [role="table"], [contenteditable="true"]';
 const OVERLAYS = '[role="dialog"], [role="alertdialog"], [aria-modal="true"]';
 
@@ -59,6 +61,7 @@ export type Zone = Rect;
 export interface SurfaceTracker {
   surfaces: readonly Surface[];
   zones: readonly Zone[];
+  targets: readonly Target[];
   /** Где сейчас на экране начало координат страницы. */
   pageTop: () => number;
   dispose: () => void;
@@ -140,6 +143,7 @@ export function createSurfaceTracker(options: {
 
   let surfaces: Surface[] = [];
   let zones: Zone[] = [];
+  let targets: Target[] = [];
   let crowded = false;
   let main: Element | null = null;
   let pageTop = 0;
@@ -216,6 +220,19 @@ export function createSurfaceTracker(options: {
     zones = next;
   };
 
+  const measureTargets = (origin: DOMRect): Target[] =>
+    Array.from(document.querySelectorAll(TARGETS), (element) => {
+      const box = element.getBoundingClientRect();
+      return {
+        element,
+        x: (box.left + box.right) / 2 - origin.left,
+        // Сверху — шляпа, снизу — тень: в них ком не попадает.
+        top: box.top - origin.top + box.height * 0.08,
+        bottom: box.bottom - origin.top - box.height * 0.04,
+        radius: Math.min(box.width, box.height) * 0.22,
+      };
+    }).filter(({ radius }) => radius > 0);
+
   /** Одна пачка чтений без записи в DOM; запись — после, в onMeasure. */
   const measure = (withZones = false) => {
     const now = performance.now();
@@ -263,6 +280,7 @@ export function createSurfaceTracker(options: {
       if (prefilled() && surface.field.room !== before) surface.field.fill();
     }
     surfaces = next;
+    targets = measureTargets(origin);
     onMeasure();
   };
 
@@ -406,6 +424,9 @@ export function createSurfaceTracker(options: {
   return {
     get surfaces() {
       return surfaces;
+    },
+    get targets() {
+      return targets;
     },
     get zones() {
       return zones;

@@ -30,7 +30,6 @@ describe('сугроб зимней темы', () => {
   it('лежит на своём месте карточки', () => {
     const highest = (profile: Float32Array) => profile.indexOf(Math.max(...profile));
     expect(highest(driftProfile('left', WIDTH))).toBeLessThan(WIDTH / 3);
-    expect(highest(driftProfile('right', WIDTH))).toBeGreaterThan(WIDTH / 2);
     const full = driftProfile('full', WIDTH);
     expect(full.filter((height) => height > 5).length).toBeGreaterThan(WIDTH * 0.9);
   });
@@ -85,10 +84,10 @@ describe('куда ложится снег', () => {
 
   it('на кнопку с сугробом внутри карточки — да, на простую карточку в карточке — нет', () => {
     const button = page(
-      '<div class="card"><div data-snow-drift="right"><button id="it"></button><i></i></div></div>',
+      '<div class="card"><div data-snow-drift="full"><button id="it"></button><i></i></div></div>',
     );
     expect(takesSnow(button)).toBe(true);
-    expect(driftKindOf(button)).toBe('right');
+    expect(driftKindOf(button)).toBe('full');
 
     const nested = page('<div class="card"><div class="card" id="it"></div></div>');
     expect(takesSnow(nested)).toBe(false);

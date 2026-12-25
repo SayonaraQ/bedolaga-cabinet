@@ -20,6 +20,15 @@ export interface Shelf {
   field: SnowField;
 }
 
+/** Во что можно попасть комом: столбик вокруг вертикали `x`. */
+export interface Target {
+  element: object;
+  x: number;
+  top: number;
+  bottom: number;
+  radius: number;
+}
+
 export interface Ball extends Point {
   mass: number;
   vx: number;
@@ -78,6 +87,14 @@ const BREAK_SPEED = 470;
 /** Просто выпущенный из руки ком переживает падение с такой скоростью. */
 const FALL_SPEED = 750;
 const ROLLING = 25;
+/** Ком быстрее этого разбивает цель; тот, что ещё в руке, — только с размаху. */
+const HIT_SPEED = 240;
+const SWING_SPEED = 620;
+/** Бросок в сторону цели долетает: пальцем точно не прицелиться, ком висит над ним. */
+const AIM_CONE = Math.cos((65 * Math.PI) / 180);
+const AIM_SLOWEST = 700;
+const AIM_FASTEST = 1600;
+const AIR_DRAG = 0.5;
 /** Верхние столько пикселей снега ком забирает, по остальному едет сверху. */
 const SOFT_TOP = 10;
 const TIGHT = 0.88;
@@ -108,6 +125,7 @@ export class SnowBalls {
   held: Ball | null = null;
   pushed: Ball | null = null;
   pushWay: 1 | -1 = 1;
+  targets: readonly Target[] = [];
   private hand: Point = { x: 0, y: 0 };
   private tug: { stack: Ball[]; from: Point; seconds: number } | null = null;
   private slumps: Slump[] = [];
@@ -116,6 +134,7 @@ export class SnowBalls {
     private readonly limits: BallLimits,
     private readonly onBurst: (burst: Burst) => void,
     private readonly onBits: (bits: Bit[]) => void = () => {},
+    private readonly onHit: (target: Target, way: 1 | -1) => void = () => {},
   ) {}
 
   make(at: Point, mass: number, vx = 0): Ball {
@@ -169,7 +188,25 @@ export class SnowBalls {
     this.tug = null;
     const { held } = this;
     this.held = null;
-    if (held && held.mass < HANDFUL) this.burst(held, 0);
+    if (!held) return;
+    if (held.mass < HANDFUL) this.burst(held, 0);
+    else this.aim(held);
+  }
+
+  /** Летит примерно к цели — подправить дугу так, чтобы попал. */
+  private aim(ball: Ball): void {
+    const speed = Math.hypot(ball.vx, ball.vy);
+    if (speed < HIT_SPEED) return;
+    for (const { x, top, bottom } of this.targets) {
+      const dx = x - ball.x;
+      const dy = (top + bottom) / 2 - ball.y;
+      const far = Math.hypot(dx, dy);
+      if (far === 0 || (ball.vx * dx + ball.vy * dy) / speed / far < AIM_CONE) continue;
+      const seconds = far / clamp(speed, AIM_SLOWEST, AIM_FASTEST);
+      ball.vx = (dx * AIR_DRAG) / (1 - Math.exp(-AIR_DRAG * seconds));
+      ball.vy = dy / seconds - (GRAVITY * seconds) / 2;
+      return;
+    }
   }
 
   get busy(): boolean {
@@ -214,10 +251,12 @@ export class SnowBalls {
       const pull = 1500 / (1 + ball.mass / 1500);
       const gap = Math.max(0, (hand.x - ball.x) * this.pushWay + r + 3);
       ball.vx += (this.pushWay * gap * pull - ball.vx * 1.8 * Math.sqrt(pull)) * dt;
-    } else ball.vx -= ball.vx * 0.5 * dt;
+    } else ball.vx -= ball.vx * AIR_DRAG * dt;
     if (!held) ball.vy += GRAVITY * dt;
     ball.x += ball.vx * dt;
     ball.y += ball.vy * dt;
+
+    if (this.strike(ball, r, held)) return;
 
     if (ball.x < r || ball.x > width - r) {
       const fast = Math.abs(ball.vx) > BREAK_SPEED;
@@ -235,6 +274,22 @@ export class SnowBalls {
     if (!ball.grounded) ball.shelf = null;
     if (!this.collide(ball, planted)) return;
     ball.angle += (ball.x - before.x) / Math.max(r, 6) / (ball.grounded ? 1 : 6);
+  }
+
+  /** Попал в цель: ком разбился о неё. */
+  private strike(ball: Ball, r: number, held: boolean): boolean {
+    if (this.targets.length === 0) return false;
+    if (Math.hypot(ball.vx, ball.vy) < (held ? SWING_SPEED : HIT_SPEED)) return false;
+    const target = this.targets.find(({ x, top, bottom, radius }) => {
+      const nearest = clamp(ball.y, top + radius, Math.max(top + radius, bottom - radius));
+      return Math.hypot(ball.x - x, ball.y - nearest) < r + radius;
+    });
+    if (!target) return false;
+    this.targets = this.targets.filter((one) => one !== target);
+    const way = ball.vx < 0 ? -1 : 1;
+    this.burst(ball, 0);
+    this.onHit(target, way);
+    return true;
   }
 
   /** Верх карточки — опора только для того, что выше неё: снизу вверх ком проходит. */

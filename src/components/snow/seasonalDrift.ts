@@ -4,7 +4,7 @@ import { smoothstep } from './snowField';
  * Сугробы зимней темы: где на карточке они лежат и какой формы. Очертания сняты с
  * рисунков `seasonal/art/winter.tsx`, чтобы живой снег наметал на то же место.
  */
-export type DriftKind = 'left' | 'right' | 'full';
+export type DriftKind = 'left' | 'full';
 
 /** За столько секунд сугроб набирает две трети высоты. */
 export const DRIFT_SECONDS = 24;
@@ -29,18 +29,6 @@ const SHAPES: Record<DriftKind, Shape> = {
       [86, 12], [98, 14], [111, 9], [124, 9], [136, 4], [148, 5], [162, 0],
     ],
   },
-  right: {
-    size: 188,
-    place: (width) => {
-      const span = Math.min(158, width * 0.55);
-      return { start: width - span - 6, span };
-    },
-    // biome-ignore format: пары читаются строкой
-    points: [
-      [0, 0], [8, 8], [17, 9], [26, 15], [36, 14], [46, 21], [60, 17], [71, 20], [82, 13],
-      [94, 15], [107, 9], [119, 11], [132, 6], [144, 7], [155, 3], [170, 4], [186, 0],
-    ],
-  },
   full: {
     size: 360,
     place: (width) => ({ start: 0, span: width }),
@@ -54,7 +42,7 @@ const SHAPES: Record<DriftKind, Shape> = {
 };
 
 const isDriftKind = (value: string | null | undefined): value is DriftKind =>
-  value === 'left' || value === 'right' || value === 'full';
+  value === 'left' || value === 'full';
 
 /** Обёртка украшений ставит вид сугроба на себя, снег ложится на её первый элемент. */
 export function driftKindOf(element: Element): DriftKind | null {

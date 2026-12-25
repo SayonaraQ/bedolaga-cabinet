@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Ball, hasFace, massOf, radiusOf, type Shelf } from './snowBalls';
 import { SnowField } from './snowField';
+import { DOWN_SECONDS } from './snowTarget';
 import { SnowWorld } from './snowWorld';
 
 const TOP = 300;
@@ -319,5 +320,108 @@ describe('ком легко взять', () => {
     ball.vx = 700;
     run(0.1);
     expect(world.balls.all).not.toContain(ball);
+  });
+});
+
+describe('снежок в снеговика', () => {
+  const snowman = { element: { name: 'snowman' }, x: 700, top: TOP - 60, bottom: TOP, radius: 16 };
+  const hits: Array<[object, number]> = [];
+
+  beforeEach(() => {
+    hits.length = 0;
+    world = new SnowWorld({
+      ...{ heaviest: 5000, most: 12, crumbs: 200 },
+      onHit: (element, way) => hits.push([element, way]),
+    });
+    world.setShelves([shelf], () => false);
+    world.setTargets([snowman]);
+  });
+
+  /** Бросает ком от точки `x` вправо, как отпущенный на ходу. */
+  const toss = (x: number, vx: number, vy: number) => {
+    const ball = world.balls.make({ x, y: TOP - 70 }, 300, vx);
+    ball.vy = vy;
+    return ball;
+  };
+
+  it('брошенный ком разбивает его, вокруг насыпает кучку, потом она уходит обратно', () => {
+    const at = 700 - 50;
+    const before = shelf.field.depth[at];
+    toss(450, 900, -120);
+    run(0.6);
+    expect(hits).toEqual([[snowman.element, 1]]);
+    expect(world.balls.all).toHaveLength(0);
+    run(0.6);
+    const pile = shelf.field.depth[at];
+    expect(pile).toBeGreaterThanOrEqual(before);
+    expect(pile).toBeLessThanOrEqual(12.5);
+    run(DOWN_SECONDS + 1);
+    expect(shelf.field.depth[at]).toBeLessThanOrEqual(before + 1.5);
+    expect(world.moving).toBe(false);
+  });
+
+  it('кучка заметна, когда над карточкой есть место', () => {
+    shelf.field.setRoom(40);
+    const before = shelf.field.depth[650];
+    toss(450, 900, -120);
+    run(1.2);
+    expect(shelf.field.depth[650]).toBeGreaterThan(before + 8);
+    run(DOWN_SECONDS + 1);
+    expect(shelf.field.depth[650]).toBeLessThan(before + 3);
+  });
+
+  it('летящий влево валит влево, одно попадание — одно падение', () => {
+    toss(880, -900, -120);
+    toss(450, 900, -120);
+    run(0.6);
+    expect(hits).toHaveLength(1);
+    expect(hits[0][1]).toBe(-1);
+  });
+
+  /** Как рукой: ком взят, рука дёрнулась, пальцы разжались. */
+  const flick = (at: [number, number], velocity: [number, number]) => {
+    const ball = world.balls.make({ x: at[0], y: at[1] }, 120);
+    world.balls.hold(ball, ball);
+    [ball.vx, ball.vy] = velocity;
+    world.release();
+  };
+
+  it.each([
+    ['слабо и рядом', [560, TOP - 100], [420, -60]],
+    ['выше цели', [420, TOP - 110], [1500, -520]],
+    ['издалека', [120, TOP - 80], [900, 200]],
+    ['рука ушла вверх', [500, TOP - 125], [600, -420]],
+    ['справа налево', [790, TOP - 100], [-700, -200]],
+  ] as Array<[string, [number, number], [number, number]]>)(
+    'бросок в его сторону долетает: %s',
+    (_, at, velocity) => {
+      flick(at, velocity);
+      run(0.9);
+      expect(hits).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ['в другую сторону', [-900, -100]],
+    ['вверх', [100, -900]],
+    ['просто выпустили', [60, 0]],
+  ] as Array<[string, [number, number]]>)('не помогает, если бросили %s', (_, velocity) => {
+    flick([420, TOP - 100], velocity);
+    run(0.9);
+    expect(hits).toHaveLength(0);
+  });
+
+  it('медленный ком и ком, который просто несут мимо, его не трогают', () => {
+    toss(690, 60, 0);
+    run(0.1);
+    expect(hits).toHaveLength(0);
+    world.balls.all = [];
+    const ball = place(560, 12);
+    run(0.2);
+    world.point({ x: ball.x, y: ball.y }, true);
+    world.grab({ x: ball.x, y: ball.y }, ball);
+    drag([ball.x, ball.y], [ball.x, TOP - 40], 200);
+    drag([ball.x, TOP - 40], [780, TOP - 40], 200);
+    expect(hits).toHaveLength(0);
   });
 });

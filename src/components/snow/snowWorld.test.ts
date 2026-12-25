@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type Ball, hasFace, massOf, radiusOf, type Shelf } from './snowBalls';
 import { SnowField } from './snowField';
-import { DOWN_SECONDS } from './snowTarget';
 import { SnowWorld } from './snowWorld';
 
 const TOP = 300;
@@ -325,13 +324,18 @@ describe('ком легко взять', () => {
 
 describe('снежок в снеговика', () => {
   const snowman = { element: { name: 'snowman' }, x: 700, top: TOP - 60, bottom: TOP, radius: 16 };
-  const hits: Array<[object, number]> = [];
+  const hits: Array<[object, number, number]> = [];
+  let falls = true;
 
   beforeEach(() => {
     hits.length = 0;
+    falls = true;
     world = new SnowWorld({
       ...{ heaviest: 5000, most: 12, crumbs: 200 },
-      onHit: (element, way) => hits.push([element, way]),
+      onHit: (element, way, mass) => {
+        hits.push([element, way, mass]);
+        return falls;
+      },
     });
     world.setShelves([shelf], () => false);
     world.setTargets([snowman]);
@@ -344,30 +348,20 @@ describe('снежок в снеговика', () => {
     return ball;
   };
 
-  it('брошенный ком разбивает его, вокруг насыпает кучку, потом она уходит обратно', () => {
-    const at = 700 - 50;
-    const before = shelf.field.depth[at];
+  it('брошенный ком разбивается о него и сообщает, куда летел и сколько весил', () => {
     toss(450, 900, -120);
     run(0.6);
-    expect(hits).toEqual([[snowman.element, 1]]);
+    expect(hits).toEqual([[snowman.element, 1, 300]]);
     expect(world.balls.all).toHaveLength(0);
-    run(0.6);
-    const pile = shelf.field.depth[at];
-    expect(pile).toBeGreaterThanOrEqual(before);
-    expect(pile).toBeLessThanOrEqual(12.5);
-    run(DOWN_SECONDS + 1);
-    expect(shelf.field.depth[at]).toBeLessThanOrEqual(before + 1.5);
-    expect(world.moving).toBe(false);
   });
 
-  it('кучка заметна, когда над карточкой есть место', () => {
-    shelf.field.setRoom(40);
-    const before = shelf.field.depth[650];
+  it('пока он стоит, в него можно попасть ещё раз', () => {
+    falls = false;
     toss(450, 900, -120);
-    run(1.2);
-    expect(shelf.field.depth[650]).toBeGreaterThan(before + 8);
-    run(DOWN_SECONDS + 1);
-    expect(shelf.field.depth[650]).toBeLessThan(before + 3);
+    run(0.6);
+    toss(450, 900, -120);
+    run(0.6);
+    expect(hits).toHaveLength(2);
   });
 
   it('летящий влево валит влево, одно попадание — одно падение', () => {

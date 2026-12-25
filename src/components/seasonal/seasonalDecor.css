@@ -15,143 +15,130 @@
   filter: drop-shadow(0 2px 3px rgba(60, 100, 140, 0.28));
 }
 
-/* Снеговик от снежка рассыпается и собирается обратно. Времена — snowTarget.ts.
-   Координаты — в единицах рисунка 88×96: ноги у точки (44, 91). */
+/* Снеговик разваливается по частям: data-lost перечисляет, чего уже нет (snowmanState.ts).
+   Координаты — в единицах рисунка 88×96, ноги у точки (44, 91). Части двигаются
+   переходами, поэтому открытая заново страница сразу показывает его как есть. */
 [data-snow-target] [data-part] {
   transform-box: view-box;
   transform-origin: 44px 91px;
+  transition:
+    translate 0.6s cubic-bezier(0.4, -0.9, 0.75, 1),
+    rotate 0.6s ease-in,
+    scale 0.25s ease-in,
+    opacity 0.25s ease-in;
 }
 
-[data-snow-target="down"] [data-part] {
-  animation: snowman-crumble 0.28s ease-in both;
-}
-
-[data-snow-target="down"] [data-part="arms"] {
+[data-snow-target] [data-part="heap"],
+[data-snow-target] [data-bite] {
   opacity: 0;
-  animation: none;
 }
 
-[data-snow-target="down"] [data-part="shadow"] {
-  animation: none;
+[data-snow-target] [data-part="heap"] {
+  scale: 0.5 0.15;
 }
 
-[data-snow-target="down"] [data-part="scarf"] {
-  transform-origin: 53px 42px;
-  animation: snowman-scarf-falls 0.5s ease-in both;
+[data-snow-target]:not([data-lost=""]) [data-bite="1"],
+[data-lost~="hat"] [data-bite="2"],
+[data-lost~="nose"] [data-bite="3"],
+[data-lost~="head"] [data-bite="4"] {
+  opacity: 1;
 }
 
-[data-snow-target="down"] [data-part="hat"] {
+[data-snow-target] [data-part="arm-left"] {
+  transform-origin: 29px 48px;
+}
+
+[data-snow-target] [data-part="arm-right"] {
+  transform-origin: 60px 48px;
+}
+
+[data-lost~="arm-left"] [data-part="arm-left"],
+[data-lost~="arm-right"] [data-part="arm-right"],
+[data-lost~="nose"] [data-part="nose"] {
+  opacity: 0;
+  translate: calc(var(--hit-way, 1) * 10px) 44px;
+  rotate: calc(var(--hit-way, 1) * 80deg);
+  transition-delay: 0s, 0s, 0s, 0.4s;
+}
+
+[data-snow-target] [data-part="nose"] {
+  transform-origin: 50px 28px;
+}
+
+/* Подпрыгивает, переворачивается и ложится у ног. */
+[data-snow-target] [data-part="hat"] {
   transform-origin: 44px 12px;
-  animation: snowman-hat-falls 0.85s linear both;
 }
 
-[data-snow-target="rising"] [data-part="base"] {
-  animation: snowman-ball-rises 0.6s both;
+[data-lost~="hat"] [data-part="hat"] {
+  translate: 22px 70px;
+  rotate: 188deg;
+}
+
+[data-snow-target] [data-part="head"] {
+  transform-origin: 44px 38px;
+}
+
+[data-lost~="head"] [data-part="head"] {
+  opacity: 0;
+  scale: 1.25 0.2;
+}
+
+[data-snow-target] [data-part="scarf"] {
+  transform-origin: 45px 42px;
+}
+
+[data-lost~="scarf"] [data-part="scarf"] {
+  translate: -14px 38px;
+  rotate: 58deg;
+}
+
+[data-snow-target="down"] :is([data-part="base"], [data-part="torso"]) {
+  opacity: 0;
+  scale: 1.3 0.25;
+}
+
+[data-snow-target="down"] [data-part="heap"] {
+  opacity: 1;
+  scale: 1;
+}
+
+/* Собирается снизу вверх, шляпа последней. */
+[data-snow-target="rising"] [data-part] {
+  transition-duration: 0.5s;
+  transition-timing-function: cubic-bezier(0.3, 1.5, 0.6, 1);
 }
 
 [data-snow-target="rising"] [data-part="torso"] {
-  transform-origin: 44px 65px;
-  animation: snowman-ball-rises 0.55s 0.35s both;
+  transition-delay: 0.3s;
 }
 
 [data-snow-target="rising"] [data-part="head"] {
-  transform-origin: 44px 38px;
-  animation: snowman-ball-rises 0.5s 0.65s both;
+  transition-delay: 0.6s;
 }
 
-[data-snow-target="rising"] [data-part="arms"] {
-  transform-origin: 44px 50px;
-  animation: snowman-ball-rises 0.4s 0.95s both;
+[data-snow-target="rising"] :is([data-part="arm-left"], [data-part="arm-right"]) {
+  transition-delay: 0.85s;
 }
 
 [data-snow-target="rising"] [data-part="scarf"] {
-  transform-origin: 53px 42px;
-  animation: snowman-scarf-returns 0.5s 0.9s ease-out both;
+  transition-delay: 0.9s;
 }
 
 [data-snow-target="rising"] [data-part="hat"] {
-  transform-origin: 44px 12px;
-  animation: snowman-hat-returns 0.75s 1.05s both;
+  transition-duration: 0.65s;
+  transition-delay: 1.1s;
 }
 
-@keyframes snowman-crumble {
-  40% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(var(--hit-way, 1) * 6px), 0) scale(1.35, 0.2);
-  }
+.snowman-ticket {
+  animation: snowman-ticket-drops 0.7s cubic-bezier(0.3, 1.6, 0.6, 1) backwards;
 }
 
-@keyframes snowman-ball-rises {
+@keyframes snowman-ticket-drops {
   0% {
     opacity: 0;
-    transform: scale(0.1);
-  }
-  30% {
-    opacity: 1;
-  }
-  70% {
-    transform: scale(1.09, 1.05);
-  }
-  100% {
-    transform: none;
-  }
-}
-
-@keyframes snowman-scarf-falls {
-  100% {
-    transform: translate(calc(var(--hit-way, 1) * -10px - 6px), 36px) rotate(64deg);
-  }
-}
-
-/* Отдельное имя: с прежним браузер не начал бы анимацию заново. */
-@keyframes snowman-scarf-returns {
-  0% {
-    transform: translate(calc(var(--hit-way, 1) * -10px - 6px), 36px) rotate(64deg);
-  }
-}
-
-/* Подлетает, переворачивается и ложится на кучку. */
-@keyframes snowman-hat-falls {
-  0% {
-    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
-  }
-  35% {
-    transform: translate(calc(var(--hit-way, 1) * 6px), -20px)
-      rotate(calc(var(--hit-way, 1) * 70deg));
-    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.5);
-  }
-  85% {
-    transform: translate(calc(var(--hit-way, 1) * 12px), 58px)
-      rotate(calc(var(--hit-way, 1) * 196deg));
-  }
-  92% {
-    transform: translate(calc(var(--hit-way, 1) * 12px), 54px)
-      rotate(calc(var(--hit-way, 1) * 190deg));
-  }
-  100% {
-    transform: translate(calc(var(--hit-way, 1) * 12px), 57px)
-      rotate(calc(var(--hit-way, 1) * 192deg));
-  }
-}
-
-@keyframes snowman-hat-returns {
-  0% {
-    transform: translate(calc(var(--hit-way, 1) * 12px), 57px)
-      rotate(calc(var(--hit-way, 1) * 192deg));
-    animation-timing-function: cubic-bezier(0.2, 0.6, 0.5, 1);
-  }
-  60% {
-    transform: translate(calc(var(--hit-way, 1) * 3px), -16px)
-      rotate(calc(var(--hit-way, 1) * 14deg));
-    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
-  }
-  88% {
-    transform: translate(0, 2px);
-  }
-  100% {
-    transform: none;
+    translate: 60px 10px;
+    rotate: 30deg;
+    scale: 0.3;
   }
 }

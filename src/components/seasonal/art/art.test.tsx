@@ -14,8 +14,8 @@ const art = { ...winter, ...spring, ...summer, ...autumn };
 const referenceHashes: Record<keyof typeof art, string> = {
   SnowCap: 'c43b0dbe5a2549c26fcbd830ebfbc32fa974402f42aa4ed45bf4a1e4abecfc38',
   SnowFull: '9873a51e344b220a8c53d6421314c6d03179ae4f75141cd06c4f1f5437dd2219',
-  // 2026-12-25: разбит на части, чтобы рассыпаться от снежка; рисунок совпадает попиксельно.
-  Snowman: '95db40a121cc4f95935fbdc2763c31aabce6ff4e04c91419619fa2cc6d53a46d',
+  // 2026-12-26: разбит на части, выбоины и кучка скрыты; целый неотличим от эталона (до 1 из 255 на пиксель).
+  Snowman: '28609bbb8acf4524096e9eaf8ba4bda461741dcf5b35dee0227f61845a2c30a8',
   GardenBed: 'b50395c403a757d5ff2d6f9188d5dc96c2f186c84c55e9358b7b7a8f2395be2a',
   GardenTulip: 'd1b03a232fa784f1bce51636f3a84867b867d0fd8894ee23f2cfd549d67d97f7',
   GardenDaffodil: '8b4d8399c3c79379b60bb7cdf4917b8fa3ec2c960868ab29dcf242cebd0733b8',

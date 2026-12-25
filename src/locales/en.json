@@ -421,6 +421,19 @@
       "and": "and"
     }
   },
+  "snowman": {
+    "empty": "No promo code this time",
+    "rebuildIn": "Rebuilds in {{time}}",
+    "hours": "{{hours}} h {{minutes}} min",
+    "minutes": "{{minutes}} min",
+    "ticket": "Promo code for {{percent}}% off",
+    "title": "The snowman dropped a promo code",
+    "text": "A discount on your next subscription payment. Valid through {{date}}.",
+    "activated": "The discount is on and applies by itself to your next payment. Valid through {{date}}.",
+    "failed": "Could not activate the promo code. Please try again a little later.",
+    "later": "Later",
+    "done": "Done"
+  },
   "subscription": {
     "renewPage": {
       "activeUntil": "Active until {{date}}",

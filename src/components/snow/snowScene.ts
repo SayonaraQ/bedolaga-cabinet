@@ -128,9 +128,10 @@ export class SnowScene {
       heaviest: this.compact ? 2300 : 5000,
       most: this.compact ? 9 : 12,
       crumbs: this.compact ? 140 : 420,
-      onHit: (element, way) => {
-        const detail: SnowHitDetail = { way };
+      onHit: (element, way, mass) => {
+        const detail: SnowHitDetail = { way, mass, fell: false };
         (element as Element).dispatchEvent(new CustomEvent(SNOW_HIT, { detail }));
+        return detail.fell;
       },
     });
     this.piles = new PileViews(

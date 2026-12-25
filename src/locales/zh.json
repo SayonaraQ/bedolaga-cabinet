@@ -398,6 +398,19 @@
       "and": "和"
     }
   },
+  "snowman": {
+    "empty": "这次没有优惠码",
+    "rebuildIn": "{{time}}后重新堆好",
+    "hours": "{{hours}} 小时 {{minutes}} 分钟",
+    "minutes": "{{minutes}} 分钟",
+    "ticket": "{{percent}}% 折扣优惠码",
+    "title": "雪人掉落了一个优惠码",
+    "text": "下次支付订阅时享受折扣。有效期至 {{date}}（含当天）。",
+    "activated": "折扣已启用，下次支付时自动生效。有效期至 {{date}}（含当天）。",
+    "failed": "无法激活优惠码，请稍后再试。",
+    "later": "稍后",
+    "done": "完成"
+  },
   "subscription": {
     "renewPage": {
       "activeUntil": "有效期至 {{date}}",

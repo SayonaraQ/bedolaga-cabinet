@@ -134,7 +134,8 @@ export class SnowBalls {
     private readonly limits: BallLimits,
     private readonly onBurst: (burst: Burst) => void,
     private readonly onBits: (bits: Bit[]) => void = () => {},
-    private readonly onHit: (target: Target, way: 1 | -1) => void = () => {},
+    /** true — цель рассыпалась, больше в неё не попасть. */
+    private readonly onHit: (target: Target, way: 1 | -1, mass: number) => boolean = () => false,
   ) {}
 
   make(at: Point, mass: number, vx = 0): Ball {
@@ -285,10 +286,12 @@ export class SnowBalls {
       return Math.hypot(ball.x - x, ball.y - nearest) < r + radius;
     });
     if (!target) return false;
-    this.targets = this.targets.filter((one) => one !== target);
+    const { mass } = ball;
     const way = ball.vx < 0 ? -1 : 1;
     this.burst(ball, 0);
-    this.onHit(target, way);
+    if (this.onHit(target, way, mass)) {
+      this.targets = this.targets.filter((one) => one !== target);
+    }
     return true;
   }
 

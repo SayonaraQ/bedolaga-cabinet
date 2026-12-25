@@ -7,7 +7,8 @@ import { LeafDrift, LeafRow, MapleCluster } from './art/autumn';
 import { GardenBed, GardenDaffodil, GardenTulip } from './art/spring';
 import { Beach, Palm, Shell, Wave } from './art/summer';
 import { SnowCap, SnowFull, Snowman } from './art/winter';
-import { BreakableDecor } from './BreakableDecor';
+import { BreakableSnowman } from './BreakableSnowman';
+import { SnowmanPrize } from './SnowmanPrize';
 import './seasonalDecor.css';
 
 type Slot = 'corner' | 'connect' | 'renew';
@@ -16,8 +17,6 @@ interface DecorPiece {
   style: CSSProperties;
   /** Нарисованный сугроб: уступает место живому снегу. */
   snow?: true;
-  /** Рассыпается от снежка. */
-  breakable?: true;
 }
 
 // Positions and sizes from the reference mockup's DECOR table.
@@ -31,7 +30,6 @@ const DECOR: Record<Season, Record<Slot, DecorPiece[]>> = {
       },
       {
         Art: Snowman,
-        breakable: true,
         style: { right: -2, top: -66, width: 'min(76px,22cqw)', height: 82 },
       },
     ],
@@ -92,14 +90,12 @@ export function SeasonalDecorSlot({
         aria-hidden="true"
         className={`seasonal-decor-layer pointer-events-none absolute inset-0 z-[6]${isLight ? ' seasonal-decor-day' : ''}`}
       >
-        {DECOR[season][slot].map(({ Art, style, snow, breakable }, index) => {
+        {DECOR[season][slot].map(({ Art, style, snow }, index) => {
           // The drawn cap waits until it is known that no real snow is coming.
           if (snow && presence !== 'absent') return null;
           // Static list per season/slot; function names are not stable after minification.
-          return breakable ? (
-            <BreakableDecor key={index} style={style}>
-              <Art />
-            </BreakableDecor>
+          return Art === Snowman ? (
+            <BreakableSnowman key={index} style={style} />
           ) : (
             <div key={index} className="absolute" style={style}>
               <Art />
@@ -107,6 +103,7 @@ export function SeasonalDecorSlot({
           );
         })}
       </div>
+      {season === 'winter' && slot === 'corner' && <SnowmanPrize />}
     </div>
   );
 }

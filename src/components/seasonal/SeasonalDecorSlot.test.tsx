@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { setSnowPresence } from '@/components/snow/snowPresence';
-import { DOWN_SECONDS, RISE_SECONDS, SNOW_HIT } from '@/components/snow/snowTarget';
 import type { Season } from '@/theme/appearance';
 import { SeasonalDecorSlot } from './SeasonalDecorSlot';
 
@@ -12,6 +11,7 @@ const theme = vi.hoisted(() => ({
   isLight: false,
 }));
 vi.mock('@/hooks/useTheme', () => ({ useTheme: () => theme }));
+vi.mock('./SnowmanPrize', () => ({ SnowmanPrize: () => null }));
 beforeEach(() => setSnowPresence('absent'));
 afterEach(cleanup);
 
@@ -182,32 +182,4 @@ it('keeps other seasons untouched by snow', () => {
   );
   expect(container.querySelector('[data-seasonal-art="LeafDrift"]')).not.toBeNull();
   expect(container.querySelector('[data-snow-drift]')).toBeNull();
-});
-
-it('the snowman falls apart from a snowball and puts himself back together', () => {
-  vi.useFakeTimers();
-  try {
-    Object.assign(theme, { season: 'winter', seasonalActive: true, isLight: false });
-    const { container } = render(
-      <SeasonalDecorSlot slot="corner">
-        <button type="button">Action</button>
-      </SeasonalDecorSlot>,
-    );
-    const snowman = container.querySelector<HTMLElement>('[data-snow-target]');
-    if (!snowman) throw new Error('no snowman');
-    const state = () => snowman.dataset.snowTarget;
-    expect(state()).toBe('up');
-    act(() => {
-      snowman.dispatchEvent(new CustomEvent(SNOW_HIT, { detail: { way: -1 } }));
-    });
-    expect(state()).toBe('down');
-    expect(snowman.style.getPropertyValue('--hit-way')).toBe('-1');
-    act(() => vi.advanceTimersByTime(DOWN_SECONDS * 1000));
-    expect(state()).toBe('rising');
-    act(() => vi.advanceTimersByTime(RISE_SECONDS * 1000));
-    expect(state()).toBe('up');
-    expect(snowman.style.getPropertyValue('--hit-way')).toBe('');
-  } finally {
-    vi.useRealTimers();
-  }
 });

@@ -11,7 +11,6 @@ import {
 import { clamp, type SnowField } from './snowField';
 import { Crumbs } from './snowFlakes';
 import { type Spray, SnowRidge } from './snowRidge';
-import { DOWN_SECONDS } from './snowTarget';
 
 /** Столько снега в валу хватает на ком. */
 const CURL_FROM = 300;
@@ -33,22 +32,10 @@ const LEAP = 260;
 /** Ком берётся и чуть мимо него. */
 export const GRAB_MARGIN = 14;
 
-/** Кучка от разбитой цели: насыпалась, полежала, ушла обратно в снеговика. */
-interface Rubble {
-  shelf: Shelf;
-  x: number;
-  before: Float32Array;
-  seconds: number;
-  poured: number;
-}
-const POUR_SECONDS = 0.35;
-const GATHER_SECONDS = 1;
-const RUBBLE_REACH = 36;
-const RUBBLE_AMOUNT = 620;
-
 export interface WorldOptions extends BallLimits {
   crumbs: number;
-  onHit?: (element: object, way: 1 | -1) => void;
+  /** Ком попал в цель. true — она рассыпалась. */
+  onHit?: (element: object, way: 1 | -1, mass: number) => boolean;
 }
 
 export class SnowWorld {
@@ -62,7 +49,6 @@ export class SnowWorld {
   private last: Point = { x: 0, y: -1e4 };
   /** Горсть, которую взяли этим нажатием. */
   private handful: Ball | null = null;
-  private rubble: Rubble[] = [];
 
   constructor(options: WorldOptions) {
     this.crumbs = new Crumbs(options.crumbs);
@@ -70,9 +56,10 @@ export class SnowWorld {
       options,
       (burst) => this.crumbs.throw(burst),
       (bits) => this.crumbs.scatter(bits),
-      (target, way) => {
-        this.shatter(target, way);
-        options.onHit?.(target.element, way);
+      (target, way, mass) => {
+        const fell = options.onHit?.(target.element, way, mass) ?? false;
+        if (fell) this.shatter(target, way);
+        return fell;
       },
     );
   }
@@ -93,7 +80,6 @@ export class SnowWorld {
       this.balls.all.length > 0 ||
       this.crumbs.all.length > 0 ||
       this.ridge !== null ||
-      this.rubble.length > 0 ||
       this.shelves.some(({ field }) => field.crumbling || field.sinking)
     );
   }
@@ -207,7 +193,6 @@ export class SnowWorld {
       vy: clamp(move.y / seconds, -900, 900),
     });
     this.ridge?.shape(seconds);
-    this.stepRubble(seconds);
     const pull = clamp(move.x / seconds, -900, 900);
     const lift = Math.min(0, clamp(move.y / seconds, -900, 900));
     for (const { field, left, top } of this.shelves) {
@@ -359,33 +344,6 @@ export class SnowWorld {
       { x: x - radius, y: top + height * 0.45, kind: 'twig', size: 20 },
       { x: x + radius, y: top + height * 0.45, kind: 'twig', size: 20 },
     ]);
-    const shelf = this.shelves.find(
-      ({ field, left, top: edge }) => field.has(x - left) && Math.abs(edge - bottom) < radius * 2,
-    );
-    if (!shelf) return;
-    const before = shelf.field.depth.slice();
-    this.rubble.push({ shelf, x: x - shelf.left, before, seconds: 0, poured: 0 });
-  }
-
-  private stepRubble(seconds: number): void {
-    this.rubble = this.rubble.filter((one) => {
-      const { field } = one.shelf;
-      // Карточка ушла или сменила ширину — собирать уже нечего.
-      if (!this.shelves.some((shelf) => shelf.field === field)) return false;
-      one.seconds += seconds;
-      const poured = Math.min(1, one.seconds / POUR_SECONDS);
-      if (poured > one.poured) {
-        field.heap(RUBBLE_AMOUNT * (poured - one.poured), one.x, RUBBLE_REACH);
-        one.poured = poured;
-      }
-      if (one.seconds < DOWN_SECONDS) return true;
-      const share = 1 - Math.exp(-6 * seconds);
-      field.around(one.x, RUBBLE_REACH * 1.6, (i) => {
-        const extra = field.depth[i] - one.before[i];
-        if (extra > 0) field.cut(i, field.depth[i] - extra * share);
-      });
-      return one.seconds < DOWN_SECONDS + GATHER_SECONDS;
-    });
   }
 
   // ── Снегопад ──────────────────────────────────────────────────────────

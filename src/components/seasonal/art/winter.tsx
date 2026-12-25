@@ -103,32 +103,61 @@ export function Snowman() {
           <stop offset="1" stopColor="#b1d4e2" />
         </radialGradient>
       </defs>
+      {/* Выбоины от снежков: пока он цел, маска ничего не прячет. */}
+      <mask id={`${id}-bites`} maskUnits="userSpaceOnUse" x="0" y="0" width="88" height="96">
+        <path fill="#fff" d="M0 0H88V96H0Z" />
+        <circle data-bite="1" cx="22" cy="60" r="6.5" />
+        <circle data-bite="2" cx="63" cy="43" r="6" />
+        <circle data-bite="3" cx="26" cy="43" r="6.5" />
+        <circle data-bite="4" cx="66" cy="66" r="7.5" />
+      </mask>
       <ellipse data-part="shadow" cx="44" cy="91" rx="27" ry="3" fill="#9ec7d9" opacity=".38" />
-      <g data-part="arms" fill="none" stroke="#9c8578" strokeWidth="2.2" strokeLinecap="round">
-        <path d="M29 48L13 38 5 27M13 38L3 37M60 48L75 37 83 27M75 37L86 38" />
+      <g fill="none" stroke="#9c8578" strokeWidth="2.2" strokeLinecap="round">
+        <path data-part="arm-left" d="M29 48L13 38 5 27M13 38L3 37" />
+        <path data-part="arm-right" d="M60 48L75 37 83 27M75 37L86 38" />
       </g>
-      <g data-part="base">
-        <circle cx="44" cy="68" r="23" fill={`url(#${id})`} stroke="#b6d4e1" strokeWidth=".65" />
-        <circle cx="43" cy="71" r="1.7" fill="#38566a" />
+      <g mask={`url(#${id}-bites)`}>
+        <g data-part="base">
+          <circle cx="44" cy="68" r="23" fill={`url(#${id})`} stroke="#b6d4e1" strokeWidth=".65" />
+          <circle cx="43" cy="71" r="1.7" fill="#38566a" />
+          <path
+            d="M29 66C28 74 32 80 38 83"
+            fill="none"
+            stroke="#fff"
+            strokeWidth="2"
+            opacity=".65"
+            strokeLinecap="round"
+          />
+        </g>
+        <g data-part="torso">
+          <circle cx="44" cy="47" r="18" fill={`url(#${id})`} stroke="#b6d4e1" strokeWidth=".6" />
+          <circle cx="43" cy="51" r="1.7" fill="#38566a" />
+          <circle cx="43" cy="60" r="1.7" fill="#38566a" />
+        </g>
+      </g>
+      <g data-part="heap">
         <path
-          d="M29 66C28 74 32 80 38 83"
+          d="M3 92C8 90 10 84 17 82C22 80 23 73 30 71C36 69 38 63 46 63C54 63 56 69 62 72C68 74 69 81 75 83C81 85 82 90 86 92Z"
+          fill={`url(#${id})`}
+          stroke="#b6d4e1"
+          strokeWidth=".6"
+        />
+        <circle cx="33" cy="80" r="1.7" fill="#38566a" />
+        <circle cx="52" cy="86" r="1.7" fill="#38566a" />
+        <path d="M24 86L36 90 23 90Z" fill="#e6a06b" />
+        <path
+          d="M60 78L74 66 73 59M74 66L81 65"
           fill="none"
-          stroke="#fff"
-          strokeWidth="2"
-          opacity=".65"
+          stroke="#9c8578"
+          strokeWidth="2.2"
           strokeLinecap="round"
         />
-      </g>
-      <g data-part="torso">
-        <circle cx="44" cy="47" r="18" fill={`url(#${id})`} stroke="#b6d4e1" strokeWidth=".6" />
-        <circle cx="43" cy="51" r="1.7" fill="#38566a" />
-        <circle cx="43" cy="60" r="1.7" fill="#38566a" />
       </g>
       <g data-part="head">
         <circle cx="44" cy="25" r="14" fill={`url(#${id})`} stroke="#b6d4e1" strokeWidth=".6" />
         <circle cx="39" cy="23" r="1.4" fill="#38566a" />
         <circle cx="49" cy="23" r="1.4" fill="#38566a" />
-        <path d="M44 26L57 29 44 30Z" fill="#e6a06b" />
+        <path data-part="nose" d="M44 26L57 29 44 30Z" fill="#e6a06b" />
         <path
           d="M37 30C39 34 44 35 48 32"
           fill="none"

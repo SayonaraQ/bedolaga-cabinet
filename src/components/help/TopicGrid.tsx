@@ -36,6 +36,7 @@ export function TopicGrid({ topics }: { topics: HelpTopicGroup[] }) {
           <Link
             key={key}
             to={`/info/topic/${key}`}
+            data-snow-surface=""
             className={`flex min-h-[112px] flex-col items-start gap-2.5 rounded-2xl p-3.5 transition-colors ${
               accent
                 ? 'border-[1.5px] border-accent-500/40 bg-accent-500/10 hover:border-accent-500/60'

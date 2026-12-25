@@ -569,6 +569,7 @@ export default function Subscription() {
           return (
             <SeasonalDecorSlot slot="corner">
               <div
+                data-snow-surface=""
                 className="glass-card relative overflow-hidden rounded-3xl lg:backdrop-blur-xl"
                 style={{
                   background: g.cardBg,
@@ -1145,6 +1146,7 @@ export default function Subscription() {
         })()
       ) : (
         <div
+          data-snow-surface=""
           className="glass-card relative overflow-hidden rounded-3xl py-12 text-center"
           style={{
             background: g.cardBg,
@@ -1167,6 +1169,7 @@ export default function Subscription() {
       {subscription && (
         <div
           id="devices"
+          data-snow-surface=""
           className="glass-card relative scroll-mt-24 overflow-hidden rounded-3xl"
           style={{
             background: g.cardBg,
@@ -1231,6 +1234,7 @@ export default function Subscription() {
       {/* Daily Subscription Pause */}
       {subscription && subscription.is_daily && !subscription.is_trial && (
         <div
+          data-snow-surface=""
           className="glass-card relative overflow-hidden rounded-3xl"
           style={{
             background: g.cardBg,
@@ -1278,6 +1282,7 @@ export default function Subscription() {
           стоит у полосы трафика, устройства — в разделе «Устройства». */}
       {subscription && !isTariffsMode && showsAddonOptions(subscription) && (
         <div
+          data-snow-surface=""
           className="glass-card relative overflow-hidden rounded-3xl"
           style={{
             background: g.cardBg,
@@ -1356,6 +1361,7 @@ export default function Subscription() {
       {/* Reissue Subscription — standalone block, not dependent on device_limit */}
       {subscription && canReissueLink(subscription) && (
         <div
+          data-snow-surface=""
           className="glass-card relative overflow-hidden rounded-3xl"
           style={{
             background: g.cardBg,

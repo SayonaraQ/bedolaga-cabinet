@@ -15,7 +15,10 @@ export function DocumentList({ title, rows }: { title: string; rows: HelpDocumen
   return (
     <section className="space-y-2.5" aria-label={title}>
       <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-dark-400">{title}</h2>
-      <div className="overflow-hidden rounded-2xl border border-dark-700/60 bg-dark-800/40">
+      <div
+        data-snow-surface=""
+        className="overflow-hidden rounded-2xl border border-dark-700/60 bg-dark-800/40"
+      >
         {rows.map(({ key, title: rowTitle, subtitle, to, Icon }, index) => (
           <Link
             key={key}

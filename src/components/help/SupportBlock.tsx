@@ -27,6 +27,7 @@ export function SupportBlock({ supportPages }: { supportPages: FaqPage[] }) {
   return (
     <section
       aria-labelledby="help-support-title"
+      data-snow-surface=""
       className="flex flex-col gap-3 rounded-[var(--bento-radius-lg)] border border-accent-500/35 bg-accent-500/10 p-4 sm:p-5"
     >
       <div>

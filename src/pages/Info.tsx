@@ -214,7 +214,10 @@ export default function Info() {
               <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-dark-400">
                 {t('help.popular')}
               </h2>
-              <div className="overflow-hidden rounded-2xl border border-dark-700/60 bg-dark-800/40">
+              <div
+                data-snow-surface=""
+                className="overflow-hidden rounded-2xl border border-dark-700/60 bg-dark-800/40"
+              >
                 {popular.map((page, index) => (
                   <Link
                     key={page.id}

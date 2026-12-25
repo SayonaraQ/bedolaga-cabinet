@@ -26,7 +26,10 @@ function HitGroup({ title, hits, doc }: { title: string; hits: HelpHit[]; doc?: 
       <h2 className="text-xs font-bold uppercase tracking-[0.08em] text-dark-400">
         {title} · {hits.length}
       </h2>
-      <div className="overflow-hidden rounded-2xl border border-dark-700/60 bg-dark-800/40">
+      <div
+        data-snow-surface=""
+        className="overflow-hidden rounded-2xl border border-dark-700/60 bg-dark-800/40"
+      >
         {hits.map((hit, index) => (
           <Link
             key={hit.key}
@@ -67,7 +70,10 @@ export function HelpSearchResults({
   const { t } = useTranslation();
   if (!faq.length && !docs.length) {
     return (
-      <section className="flex flex-col items-center gap-3 rounded-2xl border border-dark-700/60 bg-dark-800/40 px-4 py-7 text-center">
+      <section
+        data-snow-surface=""
+        className="flex flex-col items-center gap-3 rounded-2xl border border-dark-700/60 bg-dark-800/40 px-4 py-7 text-center"
+      >
         <p className="text-base font-bold text-dark-50">
           {t('help.searchNothing', { query: query.trim() })}
         </p>

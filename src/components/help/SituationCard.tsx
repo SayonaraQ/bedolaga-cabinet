@@ -157,6 +157,7 @@ export function SituationCard({ situation, subscription, faq }: SituationCardPro
   return (
     <section
       aria-labelledby="help-situation-title"
+      data-snow-surface=""
       className={`flex flex-col gap-3.5 rounded-[var(--bento-radius-lg)] border-[1.5px] p-4 sm:p-5 ${toneClass.box}`}
     >
       <div

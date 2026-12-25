@@ -124,6 +124,8 @@ export class SnowBalls {
   all: Ball[] = [];
   held: Ball | null = null;
   pushed: Ball | null = null;
+  /** Ком катит палец: жест быстрый, и от одной скорости ком не рассыпается. */
+  gentle = false;
   pushWay: 1 | -1 = 1;
   targets: readonly Target[] = [];
   private hand: Point = { x: 0, y: 0 };
@@ -345,7 +347,9 @@ export class SnowBalls {
     ball.grounded = true;
     ball.shelf = shelf;
     if (!held) {
-      if (Math.abs(ball.vx) > BREAK_SPEED || ball.vy > FALL_SPEED) {
+      if (this.gentle && ball !== this.pushed) ball.vx = clamp(ball.vx, -BREAK_SPEED, BREAK_SPEED);
+      const tooFast = Math.abs(ball.vx) > BREAK_SPEED && !this.gentle;
+      if (tooFast || ball.vy > FALL_SPEED) {
         this.burst(ball, 0.45);
         return false;
       }

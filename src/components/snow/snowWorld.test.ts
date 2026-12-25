@@ -46,6 +46,61 @@ beforeEach(() => {
   world.setShelves([shelf], () => false);
 });
 
+describe('палец на телефоне', () => {
+  /** Тонкий слой: снег только начал идти. */
+  function dust(depth: number) {
+    for (let x = 0; x < shelf.field.width; x++) shelf.field.cut(x, depth);
+  }
+
+  function roll(from: number, to: number, speed: number, finger = true) {
+    const y = world.snowLine({ x: from, y: TOP }) ?? TOP;
+    world.point({ x: from, y }, true);
+    const steps = Math.ceil(Math.abs(to - from) / (speed / 60));
+    for (let i = 1; i <= steps; i++) {
+      world.point({ x: from + ((to - from) * i) / steps, y }, false, finger);
+      world.step(1 / 60, 900, 900);
+    }
+  }
+
+  it.each([
+    [1.5, 250],
+    [1.5, 900],
+    [4, 500],
+    [4, 1300],
+  ])('повёл по слою %d px со скоростью %d — катится ком', (depth, speed) => {
+    dust(depth);
+    roll(150, 270, speed);
+    expect(world.balls.all).toHaveLength(1);
+    expect(world.balls.pushed).toBe(world.balls.all[0]);
+  });
+
+  it('мышь по тонкому слою по-прежнему только сгребает', () => {
+    dust(1.5);
+    roll(150, 270, 250, false);
+    expect(world.balls.all).toHaveLength(0);
+  });
+
+  it('по голой карточке ком из ничего не лепится', () => {
+    dust(0);
+    roll(150, 400, 400);
+    expect(world.balls.all).toHaveLength(0);
+  });
+
+  it('короткое движение снег не лепит', () => {
+    dust(4);
+    roll(150, 170, 300);
+    expect(world.balls.all).toHaveLength(0);
+  });
+
+  it('скатанный ком поднимается и летит в цель', () => {
+    dust(4);
+    roll(150, 300, 500);
+    const [ball] = world.balls.all;
+    expect(world.grab({ x: 300, y: TOP - 4 })).toBe(true);
+    expect(world.balls.held).toBe(ball);
+  });
+});
+
 describe('рука без нажатия', () => {
   it('ведёт вдоль снега: сгребает вал, он сворачивается в ком, ком растёт, за ним голый след', () => {
     world.point({ x: 150, y: TOP - 4 }, true);

@@ -522,7 +522,7 @@ export class SnowScene {
     const last = this.lastBlow;
     if (!last || at.time - last.time > 250) this.lastBlow = at;
     else if (blow(this.gusts, last, at, this.compact ? 30 : 90)) this.lastBlow = at;
-    this.world.point(this.aim(x, y), !this.pointerKnown);
+    this.world.point(this.aim(x, y), !this.pointerKnown, this.press?.touch === 'roll');
     this.pointerKnown = true;
     this.startLoop();
   }

@@ -19,6 +19,9 @@ const CURL_AFTER = 44;
 const DEEP = 14;
 /** Быстрый взмах снег сметает, а не скатывает. */
 const CURL_SPEED = 600;
+/** Пальцу хватает пары сантиметров по любому снегу: на телефоне слой тонкий, а жест быстрый. */
+const FINGER_CURL_AFTER = 36;
+const FINGER_CURL_FROM = 4;
 const STEP = 2;
 /** Медленно подведённая рука ком не толкает: его хотят взять. */
 const PUSH_SPEED = 140;
@@ -86,8 +89,9 @@ export class SnowWorld {
 
   // ── Указатель ─────────────────────────────────────────────────────────
 
-  /** Указатель здесь; `fresh` — появился заново, а не пришёл сюда. */
-  point(at: Point, fresh = false): void {
+  /** Указатель здесь; `fresh` — появился заново, а не пришёл сюда, `finger` — это палец катит снег. */
+  point(at: Point, fresh = false, finger = false): void {
+    this.balls.gentle = finger;
     const last = this.pointer;
     // Курсор вернулся из другого окна: по снегу между точками он не проходил.
     const leapt =
@@ -305,9 +309,14 @@ export class SnowWorld {
   /** Нагребли достаточно — вал сворачивается в ком и катится дальше. */
   private curl(): void {
     const { ridge, balls } = this;
-    if (!ridge || this.speed > CURL_SPEED || ridge.travelled < CURL_AFTER) return;
+    if (!ridge) return;
     const ahead = ridge.field.depthAt(ridge.front + ridge.way * 12);
-    if (ridge.amount < CURL_FROM && ahead < DEEP) return;
+    const ready = balls.gentle
+      ? ridge.travelled >= FINGER_CURL_AFTER && ridge.amount >= FINGER_CURL_FROM
+      : ridge.travelled >= CURL_AFTER &&
+        this.speed <= CURL_SPEED &&
+        (ridge.amount >= CURL_FROM || ahead >= DEEP);
+    if (!ready) return;
     const shelf = this.shelves.find(({ field }) => field === ridge.field);
     if (!shelf) return;
     const { field, left, top } = shelf;

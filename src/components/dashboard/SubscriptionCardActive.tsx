@@ -88,6 +88,7 @@ export default function SubscriptionCardActive({
   return (
     <SeasonalDecorSlot slot="corner">
       <div
+        data-snow-surface=""
         className="glass-card relative overflow-hidden rounded-3xl lg:backdrop-blur-xl"
         style={{
           background: g.cardBg,

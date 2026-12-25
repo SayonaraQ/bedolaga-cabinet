@@ -152,6 +152,7 @@ export default function SubscriptionCardExpired({
 
   return (
     <div
+      data-snow-surface=""
       className={`glass-card relative overflow-hidden rounded-3xl ${className ?? ''}`}
       style={{
         background: g.cardBg,

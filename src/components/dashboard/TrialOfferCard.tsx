@@ -31,6 +31,7 @@ export default function TrialOfferCard({
 
   return (
     <div
+      data-snow-surface=""
       className="glass-card relative overflow-hidden rounded-3xl text-center"
       style={{
         background: g.cardBg,

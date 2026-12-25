@@ -1737,6 +1737,8 @@
   },
   "admin": {
     "backgrounds": {
+      "snow": "Snow",
+      "snowDesc": "Snowflakes fall in front of the cabinet and settle on cards. Visitors can grab the snow, roll a snowball, throw it, or stack three into a snowman.",
       "title": "Animated Background",
       "description": "Choose a type and configure animation settings",
       "selectType": "Background Type",

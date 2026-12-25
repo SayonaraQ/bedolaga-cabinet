@@ -1,0 +1,33 @@
+.winter-garland svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: visible;
+}
+
+.winter-garland-lit {
+  animation: winter-garland-twinkle 3.6s ease-in-out infinite;
+  animation-delay: var(--garland-delay, 0s);
+  will-change: opacity;
+}
+
+.light .winter-garland-glow {
+  opacity: 0.1;
+}
+
+@keyframes winter-garland-twinkle {
+  0%,
+  55%,
+  100% {
+    opacity: 1;
+  }
+  78% {
+    opacity: 0.12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-garland-lit {
+    animation: none;
+  }
+}

@@ -1,4 +1,6 @@
 import type { ComponentType, CSSProperties, ReactNode } from 'react';
+import type { DriftKind } from '@/components/snow/seasonalDrift';
+import { useSnowPresence } from '@/components/snow/snowPresence';
 import { useTheme } from '@/hooks/useTheme';
 import type { Season } from '@/theme/appearance';
 import { LeafDrift, LeafRow, MapleCluster } from './art/autumn';
@@ -11,19 +13,29 @@ type Slot = 'corner' | 'connect' | 'renew';
 interface DecorPiece {
   Art: ComponentType;
   style: CSSProperties;
+  /** Нарисованный сугроб: уступает место живому снегу. */
+  snow?: true;
 }
 
 // Positions and sizes from the reference mockup's DECOR table.
 const DECOR: Record<Season, Record<Slot, DecorPiece[]>> = {
   winter: {
     corner: [
-      { Art: SnowCap, style: { left: 10, top: -17, width: 'min(171px,48cqw)', height: 28 } },
+      {
+        Art: SnowCap,
+        snow: true,
+        style: { left: 10, top: -17, width: 'min(171px,48cqw)', height: 28 },
+      },
       { Art: Snowman, style: { right: -2, top: -66, width: 'min(76px,22cqw)', height: 82 } },
     ],
     connect: [
-      { Art: SnowRight, style: { right: 6, top: -17, width: 'min(158px,55cqw)', height: 25 } },
+      {
+        Art: SnowRight,
+        snow: true,
+        style: { right: 6, top: -17, width: 'min(158px,55cqw)', height: 25 },
+      },
     ],
-    renew: [{ Art: SnowFull, style: { left: 4, right: 4, top: -18, height: 25 } }],
+    renew: [{ Art: SnowFull, snow: true, style: { left: 4, right: 4, top: -18, height: 25 } }],
   },
   spring: {
     corner: [
@@ -51,6 +63,9 @@ const DECOR: Record<Season, Record<Slot, DecorPiece[]>> = {
   },
 };
 
+/** Where the falling snow piles up instead of the drawn caps above. */
+const DRIFT: Record<Slot, DriftKind> = { corner: 'left', connect: 'right', renew: 'full' };
+
 /** Keep this outside overflow-hidden cards/buttons. The layer never takes up space. */
 export function SeasonalDecorSlot({
   slot,
@@ -62,21 +77,29 @@ export function SeasonalDecorSlot({
   off?: boolean;
 }) {
   const { season, seasonalActive, isLight } = useTheme();
+  const presence = useSnowPresence();
   if (off || !seasonalActive || !season) return children;
 
   return (
-    <div className="seasonal-decor-slot" data-seasonal-slot={slot}>
+    <div
+      className="seasonal-decor-slot"
+      data-seasonal-slot={slot}
+      data-snow-drift={season === 'winter' ? DRIFT[slot] : undefined}
+    >
       {children}
       <div
         aria-hidden="true"
         className={`seasonal-decor-layer pointer-events-none absolute inset-0 z-[6]${isLight ? ' seasonal-decor-day' : ''}`}
       >
-        {DECOR[season][slot].map(({ Art, style }, index) => (
-          // Static list per season/slot; function names are not stable after minification.
-          <div key={index} className="absolute" style={style}>
-            <Art />
-          </div>
-        ))}
+        {DECOR[season][slot].map(({ Art, style, snow }, index) =>
+          // The drawn cap waits until it is known that no real snow is coming.
+          snow && presence !== 'absent' ? null : (
+            // Static list per season/slot; function names are not stable after minification.
+            <div key={index} className="absolute" style={style}>
+              <Art />
+            </div>
+          ),
+        )}
       </div>
     </div>
   );

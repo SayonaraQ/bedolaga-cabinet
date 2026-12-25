@@ -8,7 +8,7 @@ import { Toggle } from './Toggle';
 export function SnowToggle() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const enabled = useSnowEnabled();
+  const enabled = useSnowEnabled() ?? false;
 
   const mutation = useMutation({
     mutationFn: brandingApi.updateSnowEnabled,

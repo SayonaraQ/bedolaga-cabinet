@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { currentLevel, rememberLevel, snowSupported } from './deviceLevel';
+import { setSnowPresence } from './snowPresence';
 import { SnowScene } from './snowScene';
 
 export default function SnowLayer(): ReactNode {
@@ -10,6 +11,7 @@ export default function SnowLayer(): ReactNode {
   const pageRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!enabled) setSnowPresence('absent');
     const canvas = canvasRef.current;
     const page = pageRef.current;
     if (!enabled || !canvas || !page) return;
@@ -18,7 +20,9 @@ export default function SnowLayer(): ReactNode {
         rememberLevel(level);
         if (level === 'off') setEnabled(false);
       });
+      setSnowPresence('drawn');
       return () => {
+        setSnowPresence('wait');
         scene.dispose();
       };
     } catch {

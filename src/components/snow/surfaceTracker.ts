@@ -1,3 +1,4 @@
+import { DRIFT_SECONDS, driftKindOf, driftProfile, driftShare } from './seasonalDrift';
 import type { Shelf } from './snowBalls';
 import { headroomAbove, type Rect, SnowField } from './snowField';
 
@@ -13,7 +14,10 @@ import { headroomAbove, type Rect, SnowField } from './snowField';
  * документе и едет вместе с карточками, поэтому прокрутка здесь не участвует.
  * Перемер нужен, только когда сдвинулась сама разметка.
  */
+/** Место сугроба зимней темы. Бывает и внутри карточки: кнопка со своим снегом. */
+const DRIFTS = '[data-snow-drift] > :first-child';
 const SURFACES = [
+  DRIFTS,
   '[data-snow-surface]',
   '.bento-card',
   '.bento-card-hover',
@@ -63,6 +67,15 @@ export interface SurfaceTracker {
 /** Пауза до следующего поиска: чем дороже был прошлый, тем реже. */
 export function rescanDelay(lastCostMs: number): number {
   return Math.min(RESCAN_MAX_MS, Math.max(RESCAN_MIN_MS, lastCostMs * RESCAN_COST_FACTOR));
+}
+
+/** Ложится ли снег на найденный по SURFACES элемент. */
+export function takesSnow(element: Element): boolean {
+  if (element.getAttribute('data-snow-surface') === 'off' || element.closest(OVERLAYS)) {
+    return false;
+  }
+  // Карточка в карточке: снег лёг бы посреди содержимого внешней.
+  return element.matches(DRIFTS) || !element.parentElement?.closest(SURFACES);
 }
 
 /** Появились или исчезли элементы, а не просто сменился текст внутри них. */
@@ -122,6 +135,8 @@ export function createSurfaceTracker(options: {
   /** Сугробы помнятся по элементу, чтобы уехавшая за экран карточка не оголялась. */
   const fieldsByElement = new WeakMap<Element, SnowField>();
   const textRange = document.createRange();
+  /** Снег идёт с этого момента: на следующей странице сугроб уже намело. */
+  const snowingSince = performance.now();
 
   let surfaces: Surface[] = [];
   let zones: Zone[] = [];
@@ -150,7 +165,22 @@ export function createSurfaceTracker(options: {
   const fieldFor = (element: Element, radius: number, width: number): SnowField => {
     let field = fieldsByElement.get(element);
     if (!field || Math.abs(field.width - width) > 1.5) {
-      field = new SnowField(width, radius, Math.random, field);
+      const kind = driftKindOf(element);
+      field = new SnowField(
+        width,
+        radius,
+        Math.random,
+        field,
+        kind
+          ? {
+              profile: driftProfile(kind, Math.max(2, Math.ceil(width))),
+              share: driftShare((performance.now() - snowingSince) / 1000),
+              seconds: DRIFT_SECONDS,
+              // Над кнопкой тесно: толстая шапка закрыла бы блок выше неё.
+              deep: kind === 'left',
+            }
+          : undefined,
+      );
       fieldsByElement.set(element, field);
       if (prefilled()) field.fill();
     }
@@ -292,9 +322,7 @@ export function createSurfaceTracker(options: {
     const found = new Set<Element>();
     for (const element of document.querySelectorAll(SURFACES)) {
       if (found.size >= MAX_CANDIDATES) break;
-      if (element.getAttribute('data-snow-surface') === 'off') continue;
-      // Карточка в карточке: снег лёг бы посреди содержимого внешней.
-      if (element.parentElement?.closest(SURFACES) || element.closest(OVERLAYS)) continue;
+      if (!takesSnow(element)) continue;
       found.add(element);
     }
     const nextZones = main ? zoneElementsOf(main) : new Set<Element>();

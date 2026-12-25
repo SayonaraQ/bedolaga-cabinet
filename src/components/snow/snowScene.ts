@@ -23,6 +23,7 @@ import {
   DARK_PALETTE,
   LIGHT_PALETTE,
   type SnowPalette,
+  WINTER_PALETTE,
 } from './snowPaint';
 import { createSurfaceTracker, type SurfaceTracker } from './surfaceTracker';
 import { heldAt, nextTouchMode, SCOOP_AFTER_MS, type TouchMode } from './snowTouch';
@@ -40,6 +41,11 @@ const STATIC_CHECK_DELAY_MS = 3000;
 const STATIC_CHECK_MS = 2500;
 
 const isLight = () => document.documentElement.classList.contains('light');
+function currentPalette(): SnowPalette {
+  if (isLight()) return LIGHT_PALETTE;
+  const { appearance } = document.documentElement.dataset;
+  return appearance === 'winter-night' ? WINTER_PALETTE : DARK_PALETTE;
+}
 const isAnimated = (level: SnowLevel) => level !== 'static' && level !== 'off';
 
 /** Нажали, но не потянули: отдаём нажатие тому, что под снегом. */
@@ -114,7 +120,7 @@ export class SnowScene {
     const ctx = layers.canvas.getContext('2d');
     if (!ctx) throw new Error('2d context is unavailable');
     this.ctx = ctx;
-    this.palette = isLight() ? LIGHT_PALETTE : DARK_PALETTE;
+    this.palette = currentPalette();
     this.sprites = createSprites(this.palette);
     const dpr = Math.min(2, getMobileDpr());
     this.world = new SnowWorld({
@@ -146,17 +152,19 @@ export class SnowScene {
       this.resize(entry.contentRect.width, entry.contentRect.height),
     );
     size.observe(layers.canvas);
-    let light = isLight();
     const theme = new MutationObserver(() => {
-      if (light === isLight()) return;
-      light = isLight();
-      this.palette = light ? LIGHT_PALETTE : DARK_PALETTE;
+      const palette = currentPalette();
+      if (palette === this.palette) return;
+      this.palette = palette;
       this.sprites = createSprites(this.palette);
       this.piles.setPalette(this.palette, this.tracker.surfaces);
       this.balls.setPalette(this.palette, this.world.balls.all);
       this.fillFlakes();
     });
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    theme.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-appearance'],
+    });
     this.teardown.push(
       () => size.disconnect(),
       () => theme.disconnect(),

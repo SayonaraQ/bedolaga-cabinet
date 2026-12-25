@@ -44,6 +44,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { isMobileNavScreen, mobileNavItems } from './mobileNavRoutes';
 import { AppHeader } from './AppHeader';
 import { LogoutButton } from './LogoutButton';
+import { WinterGarland } from '@/components/seasonal/WinterGarland';
 import { SeasonalThemeButton } from './SeasonalThemeButton';
 import { useBackgroundConsumer } from '@/components/backgrounds/BackgroundHost';
 
@@ -277,6 +278,8 @@ export function AppShell({ children }: AppShellProps) {
         hasPolls={hasPolls}
         giftEnabled={giftEnabled}
       />
+
+      <WinterGarland headerHeight={headerHeight} />
 
       {/* Desktop spacer */}
       <div className="hidden h-14 lg:block" />

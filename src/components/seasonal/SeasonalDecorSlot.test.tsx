@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { setSnowPresence } from '@/components/snow/snowPresence';
 import type { Season } from '@/theme/appearance';
 import { SeasonalDecorSlot } from './SeasonalDecorSlot';
 
@@ -10,6 +11,7 @@ const theme = vi.hoisted(() => ({
   isLight: false,
 }));
 vi.mock('@/hooks/useTheme', () => ({ useTheme: () => theme }));
+beforeEach(() => setSnowPresence('absent'));
 afterEach(cleanup);
 
 // Art and inline positioning styles copied from the mockup's DECOR table.
@@ -148,4 +150,37 @@ it('updates the decor when the resolved season changes and removes it when switc
   Object.assign(theme, { season: null, seasonalActive: false });
   rerender(<SeasonalDecorSlot slot="corner">{child}</SeasonalDecorSlot>);
   expect(container.innerHTML).toBe('<button type="button">Action</button>');
+});
+
+it.each(['drawn', 'wait'] as const)('leaves only the snowman to real snow (%s)', (presence) => {
+  Object.assign(theme, { season: 'winter', seasonalActive: true, isLight: false });
+  setSnowPresence(presence);
+  const { container } = render(
+    slots.map((slot) => (
+      <SeasonalDecorSlot key={slot} slot={slot}>
+        <button type="button">{slot}</button>
+      </SeasonalDecorSlot>
+    )),
+  );
+  const art = [...container.querySelectorAll('[data-seasonal-art]')];
+  expect(art.map((piece) => piece.getAttribute('data-seasonal-art'))).toEqual(['Snowman']);
+  const drifts = [...container.querySelectorAll('[data-snow-drift]')];
+  expect(drifts.map((slot) => slot.getAttribute('data-snow-drift'))).toEqual([
+    'left',
+    'right',
+    'full',
+  ]);
+  for (const slot of drifts) expect(slot.firstElementChild?.tagName).toBe('BUTTON');
+});
+
+it('keeps other seasons untouched by snow', () => {
+  Object.assign(theme, { season: 'autumn', seasonalActive: true, isLight: false });
+  setSnowPresence('drawn');
+  const { container } = render(
+    <SeasonalDecorSlot slot="connect">
+      <button type="button">Action</button>
+    </SeasonalDecorSlot>,
+  );
+  expect(container.querySelector('[data-seasonal-art="LeafDrift"]')).not.toBeNull();
+  expect(container.querySelector('[data-snow-drift]')).toBeNull();
 });

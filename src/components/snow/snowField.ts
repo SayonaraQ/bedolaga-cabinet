@@ -48,6 +48,17 @@ export interface Hollow {
   height: number;
 }
 
+/** Сугроб на заданном месте: наметает быстрее ровного слоя и сразу нужной формы. */
+export interface Drift {
+  /** Высота в каждом пикселе ширины карточки. */
+  profile: Float32Array;
+  /** Какая доля уже лежит, 0…1. */
+  share: number;
+  seconds: number;
+  /** Растёт ли потом поверх большой сугроб, как на обычной карточке. */
+  deep: boolean;
+}
+
 export class SnowField {
   readonly width: number;
   /** Насколько край карточки ниже её верха: скруглённые углы. */
@@ -77,12 +88,15 @@ export class SnowField {
   private sinkLast = -1;
   private looseFrom = Number.POSITIVE_INFINITY;
   private looseTo = -1;
+  private readonly thinSeconds: number;
+  private readonly deep: boolean;
 
   constructor(
     width: number,
     readonly radius: number,
     private readonly random: RandomSource = Math.random,
     previous?: SnowField,
+    drift?: Drift,
   ) {
     this.width = Math.max(2, Math.ceil(width));
     const make = () => new Float32Array(this.width);
@@ -96,20 +110,23 @@ export class SnowField {
     this.sinkTo = make().fill(Number.POSITIVE_INFINITY);
     this.fall = make();
     this.dirtyTo = this.width - 1;
+    this.thinSeconds = drift?.seconds ?? THIN_SECONDS;
+    this.deep = drift?.deep ?? true;
 
     if (previous) {
       // Та же карточка другой ширины: форма и наметённое сохраняются.
       const from = (x: number) =>
         Math.min(previous.width - 1, Math.floor((x * previous.width) / this.width));
       this.mounds = make().map((_, x) => previous.mounds[from(x)]);
-      this.layer = this.drawThin();
+      this.layer = this.drawLayer(drift);
       this.depth.forEach((_, x) => {
         this.depth[x] = previous.depth[from(x)];
       });
       this.setRoom(previous.room);
     } else {
       this.mounds = this.drawMounds();
-      this.layer = this.drawThin();
+      this.layer = this.drawLayer(drift);
+      if (drift) this.depth.set(this.layer.map((height) => height * drift.share));
     }
   }
 
@@ -135,6 +152,12 @@ export class SnowField {
     });
   }
 
+  /** То, что ложится быстро: тонкий слой, а на месте сугроба — сразу сугроб. */
+  private drawLayer(drift?: Drift): Float32Array {
+    const thin = this.drawThin();
+    return drift ? thin.map((height, x) => Math.max(height, drift.profile[x])) : thin;
+  }
+
   /** Тонкий слой почти ровный. */
   private drawThin(): Float32Array {
     const phase = this.random() * 7;
@@ -156,8 +179,8 @@ export class SnowField {
     this.room = room;
     for (let x = 0; x < this.width; x++) {
       const thin = Math.min(this.layer[x], room);
-      const mound = this.mounds[x] * Math.max(0, room - THIN_LAYER);
-      this.full[x] = thin + mound * this.shoulder(x, 12 + mound * 1.1);
+      const mound = this.deep ? this.mounds[x] * Math.max(0, room - THIN_LAYER) : 0;
+      this.full[x] = Math.min(room, thin + mound * this.shoulder(x, 12 + mound * 1.1));
       this.depth[x] = Math.min(this.depth[x], room);
     }
     this.wake();
@@ -338,7 +361,7 @@ export class SnowField {
   /** Снег идёт. `hollows` — комья, под которыми не заметает. */
   grow(seconds: number, hollows: readonly Hollow[] = []): void {
     if (this.settled || this.room === 0) return;
-    const thinShare = 1 - Math.exp(-seconds / THIN_SECONDS);
+    const thinShare = 1 - Math.exp(-seconds / this.thinSeconds);
     const deepShare = 1 - Math.exp(-seconds / DEEP_SECONDS);
     let from = this.width;
     let to = -1;

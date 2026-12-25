@@ -37,6 +37,7 @@ const ALLOWED = new Set([
   'components/seasonal/art/summer.tsx',
   'components/seasonal/art/autumn.tsx',
   'components/seasonal/SeasonDeviceGlyphs.tsx', // сезонные глифы на кнопке подключения, декор
+  'components/seasonal/WinterGarland.tsx', // гирлянда зимней темы, декор
 ]);
 
 function sourceFiles(dir: string): string[] {

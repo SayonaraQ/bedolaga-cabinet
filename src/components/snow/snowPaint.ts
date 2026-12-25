@@ -51,6 +51,15 @@ export const LIGHT_PALETTE: SnowPalette = {
   twig: '#5b4a3e',
 };
 
+/** Снег зимней темы: белый с голубой тенью, как у её снеговика. */
+export const WINTER_PALETTE: SnowPalette = {
+  ...DARK_PALETTE,
+  crumb: 'rgb(240, 249, 253)',
+  snow: [246, 252, 255],
+  ink: [122, 168, 194],
+  shadow: 0.42,
+};
+
 export const CARROT = '#dd7a45';
 export const COAL = '#3b3b3a';
 

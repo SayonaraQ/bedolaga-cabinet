@@ -16,6 +16,7 @@ vi.mock('./SnowLayer', () => ({
 import { SnowToggle } from '@/components/admin/SnowToggle';
 import { useBackgroundConsumer } from '@/components/backgrounds/BackgroundHost';
 import { SnowHost } from './SnowHost';
+import { setSnowPresence, useSnowPresence } from './snowPresence';
 
 const motion = { reduced: false, listeners: new Set<() => void>() };
 
@@ -29,6 +30,11 @@ function Shell() {
   return null;
 }
 
+function Presence() {
+  return <output>{useSnowPresence()}</output>;
+}
+const presence = () => screen.getByRole('status').textContent;
+
 function show({ shell = true } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -36,6 +42,7 @@ function show({ shell = true } = {}) {
       <SnowHost />
       {shell && <Shell />}
       <SnowToggle />
+      <Presence />
     </QueryClientProvider>,
   );
 }
@@ -48,6 +55,7 @@ beforeEach(() => {
   motion.reduced = false;
   motion.listeners.clear();
   localStorage.clear();
+  setSnowPresence('wait');
   vi.stubGlobal('matchMedia', () => ({
     get matches() {
       return motion.reduced;
@@ -120,4 +128,35 @@ it('настоящий слой без нужных API браузера нич�
   const { default: RealLayer } = await vi.importActual<typeof import('./SnowLayer')>('./SnowLayer');
   render(<RealLayer />);
   expect(document.querySelector('[data-snow-layer]')).toBeNull();
+});
+
+it('зимняя тема узнаёт, что снега не будет: выключен, «меньше движения», ошибка ответа', async () => {
+  api.getSnowEnabled.mockResolvedValue({ enabled: false });
+  show();
+  expect(presence()).toBe('wait');
+  await waitFor(() => expect(presence()).toBe('absent'));
+  cleanup();
+
+  setSnowPresence('wait');
+  api.getSnowEnabled.mockRejectedValue(new Error('500'));
+  show();
+  await waitFor(() => expect(presence()).toBe('absent'));
+  cleanup();
+
+  setSnowPresence('wait');
+  api.getSnowEnabled.mockResolvedValue({ enabled: true });
+  motion.reduced = true;
+  show();
+  await waitFor(() => expect(presence()).toBe('absent'));
+});
+
+it('слой, который не может рисовать, сообщает об этом зимней теме', async () => {
+  const { default: RealLayer } = await vi.importActual<typeof import('./SnowLayer')>('./SnowLayer');
+  render(
+    <>
+      <RealLayer />
+      <Presence />
+    </>,
+  );
+  await waitFor(() => expect(presence()).toBe('absent'));
 });

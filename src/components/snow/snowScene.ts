@@ -1,5 +1,5 @@
 import { getMobileDpr } from '@/hooks/useAnimationLoop';
-import { canvasScale, lowerLevel, type SnowLevel } from './deviceLevel';
+import { canvasScale, lowerLevel, type SnowLevel, isAnimated } from './deviceLevel';
 import { FrameWatch, isSlowWindow } from './frameWatch';
 import { watchPageActivity } from './pageActivity';
 import { PileViews } from './pileViews';
@@ -47,7 +47,6 @@ function currentPalette(): SnowPalette {
   const { appearance } = document.documentElement.dataset;
   return appearance === 'winter-night' ? WINTER_PALETTE : DARK_PALETTE;
 }
-const isAnimated = (level: SnowLevel) => level !== 'static' && level !== 'off';
 
 /** Нажали, но не потянули: отдаём нажатие тому, что под снегом. */
 function passClick(layer: HTMLElement, x: number, y: number): void {

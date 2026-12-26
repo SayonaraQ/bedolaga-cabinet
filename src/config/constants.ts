@@ -3,6 +3,8 @@ export const STORAGE_KEYS = {
   ENABLED_THEMES: 'cabinet-enabled-themes',
   SEASONAL: 'cabinet-seasonal',
   SEASONAL_HINT: 'cabinet-seasonal-hint',
+  /** Подсказка к снеговику уже показана на этом устройстве. */
+  SNOWMAN_TOUR: 'cabinet-snowman-tour',
   // First-paint hint: the current user is an admin (for the admins-only seasonal preview).
   SEASONAL_ADMIN: 'cabinet-seasonal-admin',
   /** Подсказка первой отрисовки: имя, буква и иконка бренда для инлайн-скрипта index.html. */

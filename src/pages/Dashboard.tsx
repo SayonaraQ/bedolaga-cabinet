@@ -12,6 +12,7 @@ import { balanceApi } from '../api/balance';
 import { wheelApi } from '../api/wheel';
 import Onboarding, { useOnboarding } from '../components/Onboarding';
 import PromoOffersSection from '../components/PromoOffersSection';
+import { SnowmanTour } from '../components/seasonal/SnowmanTour';
 import NewsSection from '../components/news/NewsSection';
 import SubscriptionCardActive from '../components/dashboard/SubscriptionCardActive';
 import SubscriptionCardExpired from '../components/dashboard/SubscriptionCardExpired';
@@ -485,6 +486,16 @@ export default function Dashboard() {
           onSkip={handleOnboardingComplete}
         />
       )}
+
+      <SnowmanTour
+        ready={
+          !isMultiTariff &&
+          !!subscription &&
+          !subscription.is_expired &&
+          subscription.status !== 'disabled' &&
+          !blockingType
+        }
+      />
 
       {deviceLimitSub && (
         <DeviceLimitSheet

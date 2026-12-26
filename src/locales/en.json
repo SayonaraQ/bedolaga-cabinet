@@ -432,7 +432,16 @@
     "activated": "The discount is on and applies by itself to your next payment. Valid through {{date}}.",
     "failed": "Could not activate the promo code. Please try again a little later.",
     "later": "Later",
-    "done": "Done"
+    "done": "Done",
+    "tour": {
+      "winterTitle": "Turn on winter",
+      "winterText": "Tap the palette: your account turns wintry, with a garland and a snowman.",
+      "turnOn": "Turn on",
+      "playTitle": "Have a snowball fight",
+      "playTouch": "Slide your finger along the snow, lift the snowball and throw it at the snowman. Break him and he may drop a promo code for 20% off.",
+      "playMouse": "Press the snow and drag sideways, lift the snowball and throw it at the snowman. Break him and he may drop a promo code for 20% off.",
+      "gotIt": "Got it"
+    }
   },
   "subscription": {
     "renewPage": {

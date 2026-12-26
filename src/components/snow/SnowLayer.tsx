@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-import { currentLevel, rememberLevel, snowSupported } from './deviceLevel';
-import { setSnowPresence } from './snowPresence';
+import { currentLevel, isAnimated, rememberLevel, snowSupported } from './deviceLevel';
+import { setSnowPlayable, setSnowPresence } from './snowPresence';
 import { SnowScene } from './snowScene';
 
 export default function SnowLayer(): ReactNode {
@@ -18,8 +18,10 @@ export default function SnowLayer(): ReactNode {
     try {
       const scene = new SnowScene({ canvas, page }, currentLevel(), (level) => {
         rememberLevel(level);
+        setSnowPlayable(isAnimated(level));
         if (level === 'off') setEnabled(false);
       });
+      setSnowPlayable(isAnimated(currentLevel()));
       setSnowPresence('drawn');
       return () => {
         setSnowPresence('wait');

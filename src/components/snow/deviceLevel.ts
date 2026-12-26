@@ -11,6 +11,9 @@ import { safeSession } from '@/utils/safeStorage';
 const LEVELS = ['full', 'light', 'sparse', 'static', 'off'] as const;
 export type SnowLevel = (typeof LEVELS)[number];
 
+/** Снег падает, и его можно взять в руки. */
+export const isAnimated = (level: SnowLevel) => level !== 'static' && level !== 'off';
+
 export type PerformanceClass = 'LOW' | 'AVERAGE' | 'HIGH';
 
 const STORAGE_KEY = 'snow_level';

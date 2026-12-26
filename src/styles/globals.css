@@ -1985,7 +1985,8 @@ input[type="checkbox"]:hover:not(:checked) {
 }
 
 .onboarding-tooltip.tooltip-bottom::before {
-  @apply -top-1.5 left-1/2;
+  @apply -top-1.5;
+  left: var(--arrow-x, 50%);
   transform: translateX(-50%) rotate(45deg);
 }
 

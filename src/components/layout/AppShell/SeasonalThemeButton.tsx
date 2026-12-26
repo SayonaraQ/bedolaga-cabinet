@@ -14,6 +14,7 @@ export function SeasonalThemeButton({ onToggle }: { onToggle?: () => void }) {
   return (
     <button
       type="button"
+      data-tour="winter"
       aria-label={label}
       aria-pressed={seasonalActive}
       title={`${label} · ${t(`theme.seasons.${season ?? seasonFor(new Date())}`)}`}

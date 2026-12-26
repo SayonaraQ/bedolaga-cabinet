@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PiTicket } from 'react-icons/pi';
@@ -6,9 +6,9 @@ import { balanceApi } from '@/api/balance';
 import { type SnowmanPrize as Prize, type SnowmanStatus, snowmanApi } from '@/api/snowman';
 import { Button } from '@/components/primitives/Button';
 import { ResponsiveSheet } from '@/components/ui/ResponsiveSheet';
+import { SNOWMAN_STATUS_KEY, useSnowmanStatus } from '@/hooks/useSnowmanStatus';
 import { rebuildAt, rebuildSnowman, rebuildSoon, useSnowman } from './snowmanState';
 
-const STATUS_KEY = ['snowman'] as const;
 /** Окно открывается, когда снеговик уже рассыпался и промокод показался. */
 const OPEN_AFTER_MS = 1100;
 
@@ -21,16 +21,11 @@ export function SnowmanPrize() {
   const queryClient = useQueryClient();
   const { phase, nextAt } = useSnowman();
   const [won, setWon] = useState<Prize | null>(null);
-  const { data: status } = useQuery({
-    queryKey: STATUS_KEY,
-    queryFn: snowmanApi.getStatus,
-    staleTime: 60_000,
-    retry: false,
-  });
+  const status = useSnowmanStatus();
   const { mutate: smash } = useMutation({
     mutationFn: snowmanApi.smash,
     onSuccess: (result: SnowmanStatus) => {
-      queryClient.setQueryData(STATUS_KEY, result);
+      queryClient.setQueryData(SNOWMAN_STATUS_KEY, result);
       if (result.next_at) return;
       rebuildSoon();
       if (result.won) setTimeout(() => setWon(result.prize), OPEN_AFTER_MS);

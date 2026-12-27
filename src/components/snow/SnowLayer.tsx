@@ -6,7 +6,7 @@ import { setSnowPlayable, setSnowPresence } from './snowPresence';
 import { SnowScene } from './snowScene';
 
 export default function SnowLayer(): ReactNode {
-  const [enabled, setEnabled] = useState(() => snowSupported() && currentLevel() !== 'off');
+  const [enabled, setEnabled] = useState(snowSupported);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
 
@@ -19,7 +19,6 @@ export default function SnowLayer(): ReactNode {
       const scene = new SnowScene({ canvas, page }, currentLevel(), (level) => {
         rememberLevel(level);
         setSnowPlayable(isAnimated(level));
-        if (level === 'off') setEnabled(false);
       });
       setSnowPlayable(isAnimated(currentLevel()));
       setSnowPresence('drawn');

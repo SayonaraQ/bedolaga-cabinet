@@ -5,6 +5,7 @@ import { useLocation } from 'react-router';
 
 import { subscriptionApi } from '@/api/subscription';
 import { CheckIcon } from '@/components/icons';
+import { useAuthStore } from '@/store/auth';
 import { appEntry, clearAppEntry, openInAppLink } from '@/utils/appEntry';
 import { copyToClipboard } from '@/utils/clipboard';
 
@@ -27,11 +28,14 @@ export function OpenInApp() {
   const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
   const opening = useRef(false);
 
+  // The cache outlives a sign-out, so the list belongs to an account: the button must not hand
+  // over the subscription of the one that was open here before.
+  const userId = useAuthStore((state) => state.user?.id);
   const { data } = useQuery({
-    queryKey: ['subscriptions-list'],
+    queryKey: ['subscriptions-list', userId],
     queryFn: () => subscriptionApi.getSubscriptions(),
     staleTime: 60_000,
-    enabled: fromApp,
+    enabled: fromApp && userId !== undefined,
   });
 
   useEffect(() => {

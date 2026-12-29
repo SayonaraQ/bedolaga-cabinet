@@ -22,6 +22,8 @@ vi.mock('react-i18next', () => ({ useTranslation: () => translation }));
 vi.mock('@/api/subscription', () => ({ subscriptionApi: { getSubscriptions } }));
 vi.mock('@/utils/clipboard', () => ({ copyToClipboard: copy }));
 
+import { useAuthStore } from '@/store/auth';
+import type { User } from '@/types';
 import { appEntry, captureAppEntryFromUrl } from '@/utils/appEntry';
 import { OpenInApp } from './OpenInApp';
 
@@ -61,8 +63,12 @@ function comeFromApp() {
 const openButton = () => screen.queryByRole('link', { name: 'appEntry.open' });
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 20))));
 
+const signIn = (id: number | null) =>
+  useAuthStore.setState({ user: id === null ? null : ({ id } as User) });
+
 beforeEach(() => {
   localStorage.clear();
+  signIn(1);
   getSubscriptions.mockReset();
   copy.mockReset().mockResolvedValue(undefined);
 });
@@ -180,4 +186,19 @@ it('is over for the next visit once the app has taken the screen, not before', a
   expect(appEntry()).toBeNull();
   act(() => hide(false));
   expect(openButton()).not.toBeNull();
+});
+
+it('never offers the subscription of the account that was open here before', async () => {
+  comeFromApp();
+  show();
+  await waitFor(() => expect(openButton()?.getAttribute('href')).toBe(HREF));
+
+  // The wrong account: they sign out and sign in with another one, the page is not reloaded.
+  getSubscriptions.mockReturnValue(new Promise(() => {}));
+  act(() => signIn(null));
+  expect(openButton()).toBeNull();
+  act(() => signIn(2));
+  await settle();
+  expect(openButton()).toBeNull();
+  expect(getSubscriptions).toHaveBeenCalledTimes(2);
 });

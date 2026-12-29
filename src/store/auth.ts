@@ -4,6 +4,7 @@ import type { CampaignBonusInfo, RegisterResponse, User } from '../types';
 import { isBackendUnavailableError } from '../api/health';
 import { authApi } from '../api/auth';
 import { apiClient } from '../api/client';
+import { captureAppEntryFromUrl } from '../utils/appEntry';
 import {
   captureCampaignFromUrl,
   consumeCampaignSlug,
@@ -455,6 +456,7 @@ export const useAuthStore = create<AuthState>()(
 );
 
 captureCampaignFromUrl();
+captureAppEntryFromUrl();
 captureReferralFromUrl();
 
 // Note: initialize() is kicked off from main.tsx after the Telegram SDK is set up,

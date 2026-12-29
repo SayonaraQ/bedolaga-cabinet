@@ -1,0 +1,110 @@
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
+
+import { subscriptionApi } from '@/api/subscription';
+import { CheckIcon } from '@/components/icons';
+import { appEntry, clearAppEntry, openInAppLink } from '@/utils/appEntry';
+import { copyToClipboard } from '@/utils/clipboard';
+
+/** Where a person finds themselves after signing in, after the trial and after a payment. */
+const PAGES = /^\/(?:subscriptions(?:\/\d+)?|connection)?\/?$/;
+const USABLE = ['active', 'trial', 'limited'];
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The way back to the app for a person who came from it. Nobody else sees it.
+ *
+ * The button is a plain link on purpose: Chrome on Android opens another app only from a tap on
+ * a link, a hidden frame (see openAppScheme) does nothing there.
+ */
+export function OpenInApp() {
+  const { t } = useTranslation();
+  const { pathname } = useLocation();
+  // Read once: the card stays on the page for the person who came back because nothing opened.
+  const [fromApp] = useState(() => appEntry() !== null);
+  const [copied, setCopied] = useState<'yes' | 'failed' | null>(null);
+  const opening = useRef(false);
+
+  const { data } = useQuery({
+    queryKey: ['subscriptions-list'],
+    queryFn: () => subscriptionApi.getSubscriptions(),
+    staleTime: 60_000,
+    enabled: fromApp,
+  });
+
+  useEffect(() => {
+    if (!fromApp) return;
+    const onVisibility = () => {
+      if (opening.current && document.visibilityState === 'hidden') clearAppEntry();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [fromApp]);
+
+  if (!fromApp || !PAGES.test(pathname)) return null;
+  const ready = (data?.subscriptions ?? []).flatMap((item) =>
+    USABLE.includes(item.status) && item.subscription_url
+      ? [{ ...item, url: item.subscription_url }]
+      : [],
+  );
+  if (ready.length === 0) return null;
+
+  const [first] = ready;
+  const single = ready.length === 1;
+  const days =
+    single && first.end_date && !first.is_daily
+      ? Math.ceil((new Date(first.end_date).getTime() - Date.now()) / DAY_MS)
+      : 0;
+  const copy = () =>
+    copyToClipboard(first.url).then(
+      () => setCopied('yes'),
+      () => setCopied('failed'),
+    );
+
+  return (
+    <section className="card mb-6 text-center">
+      <span className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-success-500 text-white">
+        <CheckIcon className="h-7 w-7" />
+      </span>
+      <h2 className="text-[22px] font-bold tracking-tight text-dark-50">
+        {t(single ? 'appEntry.ready' : 'appEntry.choose')}
+      </h2>
+      {single && (
+        <p className="mt-1.5 text-sm text-dark-400">
+          {days > 0 && <>{t('appEntry.lasts', { count: days })} </>}
+          {t('appEntry.oneStep')}
+        </p>
+      )}
+      <div className="mt-5 space-y-2.5">
+        {ready.map((item) => (
+          <a
+            key={item.id}
+            href={openInAppLink(item.url)}
+            onClick={() => {
+              opening.current = true;
+            }}
+            className="btn-primary w-full py-3.5 text-base font-semibold"
+          >
+            {single ? t('appEntry.open') : item.tariff_name || t('appEntry.open')}
+          </a>
+        ))}
+      </div>
+      {single && (
+        <button
+          type="button"
+          onClick={copy}
+          className="mt-3 w-full py-2 text-sm font-medium text-dark-300 transition-colors hover:text-dark-100"
+        >
+          {t(copied === 'yes' ? 'appEntry.copied' : 'appEntry.copy')}
+        </button>
+      )}
+      {copied === 'failed' && (
+        <p role="alert" className="mt-1 text-sm text-error-400">
+          {t('appEntry.copyFailed')}
+        </p>
+      )}
+    </section>
+  );
+}

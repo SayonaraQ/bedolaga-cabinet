@@ -8,6 +8,7 @@ import { brandingApi, type TelegramWidgetConfig } from '../api/branding';
 import { authApi } from '../api/auth';
 import { useAuthStore } from '../store/auth';
 import { useNavigate } from 'react-router';
+import { appEntry } from '../utils/appEntry';
 import { getPendingCampaignSlug } from '../utils/campaign';
 import { copyToClipboard } from '../utils/clipboard';
 import { isEndpointMissingError } from '../utils/api-error';
@@ -35,8 +36,14 @@ export default function TelegramLoginButton({ referralCode }: TelegramLoginButto
   const [scriptFailed, setScriptFailed] = useState(false);
   // Lets the user opt into deep-link auth manually, without waiting for the
   // Telegram widget script to fail. See #<issue-number>.
-  const [manualDeepLink, setManualDeepLink] = useState(false);
-  const showDeepLinkUI = scriptFailed || manualDeepLink;
+  // Из приложения: у кого есть аккаунт, тот сразу видит вход через бота (номер
+  // вводить не надо). Новичку бот откажет («сначала зарегистрируйтесь в боте»),
+  // поэтому сам собой этот вход ему не открывается. QR с этого же телефона не
+  // отсканировать — обоим его не показываем.
+  const [fromApp] = useState(appEntry);
+  const [manualDeepLink, setManualDeepLink] = useState(fromApp === 'member');
+  const botIsForMembers = scriptFailed && fromApp === 'newcomer';
+  const showDeepLinkUI = manualDeepLink || (scriptFailed && !botIsForMembers);
   const loginWithTelegramOIDC = useAuthStore((s) => s.loginWithTelegramOIDC);
 
   // Deep link auth state
@@ -504,12 +511,14 @@ export default function TelegramLoginButton({ referralCode }: TelegramLoginButto
         {deepLinkToken && deepLinkUrl ? (
           <>
             {/* QR Code */}
-            <div className="flex flex-col items-center space-y-2">
-              <div className="rounded-2xl bg-white p-4">
-                <QRCodeSVG value={deepLinkUrl} size={180} level="M" includeMargin={false} />
+            {!fromApp && (
+              <div className="flex flex-col items-center space-y-2">
+                <div className="rounded-2xl bg-white p-4">
+                  <QRCodeSVG value={deepLinkUrl} size={180} level="M" includeMargin={false} />
+                </div>
+                <p className="text-[11px] text-dark-500">{t('auth.scanQrToLogin')}</p>
               </div>
-              <p className="text-[11px] text-dark-500">{t('auth.scanQrToLogin')}</p>
-            </div>
+            )}
 
             {/* Open bot button */}
             <a
@@ -648,11 +657,15 @@ export default function TelegramLoginButton({ referralCode }: TelegramLoginButto
         </a>
       )}
 
-      <div className="flex w-full max-w-xs items-center gap-3">
-        <div className="h-px flex-1 bg-dark-700" />
-        <span className="text-[11px] text-dark-500">{t('common.or')}</span>
-        <div className="h-px flex-1 bg-dark-700" />
-      </div>
+      {botIsForMembers ? (
+        <p className="max-w-xs text-center text-xs text-dark-400">{t('appEntry.botForMembers')}</p>
+      ) : (
+        <div className="flex w-full max-w-xs items-center gap-3">
+          <div className="h-px flex-1 bg-dark-700" />
+          <span className="text-[11px] text-dark-500">{t('common.or')}</span>
+          <div className="h-px flex-1 bg-dark-700" />
+        </div>
+      )}
 
       {/* Manual opt-in: same deep-link flow used as the anti-block fallback,
           offered here as an explicit equal alternative to the widget for

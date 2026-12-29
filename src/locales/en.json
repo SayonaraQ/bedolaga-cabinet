@@ -10511,5 +10511,18 @@
       "privacy": "Privacy policy",
       "rules": "Service rules"
     }
+  },
+  "appEntry": {
+    "loginHint": "After you sign in, we will take you back to the app",
+    "botForMembers": "The bot works if you already use it. New here? Choose another way",
+    "ready": "Your subscription is ready",
+    "choose": "Which subscription should we add?",
+    "lasts_one": "{{count}} day left.",
+    "lasts_other": "{{count}} days left.",
+    "oneStep": "All that is left is to add it to the app.",
+    "open": "Open in Null Core",
+    "copy": "Did not open? Copy the link",
+    "copied": "Link copied, paste it in the app",
+    "copyFailed": "Could not copy the link"
   }
 }

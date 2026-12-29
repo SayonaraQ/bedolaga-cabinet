@@ -16,6 +16,7 @@ import {
   type BrandingInfo,
   type EmailAuthEnabled,
 } from '../api/branding';
+import { appEntry } from '../utils/appEntry';
 import { getAndClearReturnUrl, tokenStorage } from '../utils/token';
 import { getApiErrorCode, getApiErrorMessage } from '../utils/api-error';
 import { isInTelegramWebApp, getTelegramInitData, useTelegramSDK } from '../hooks/useTelegramSDK';
@@ -25,7 +26,7 @@ import TelegramLoginButton from '../components/TelegramLoginButton';
 import OAuthProviderIcon from '../components/OAuthProviderIcon';
 import { saveOAuthState } from '../utils/oauth';
 import { getPendingReferralCode } from '../utils/referral';
-import { UsersIcon, EmailIcon, RefreshIcon, ChevronDownIcon } from '@/components/icons';
+import { UsersIcon, EmailIcon, LinkIcon, RefreshIcon, ChevronDownIcon } from '@/components/icons';
 import { CheckEmailCard } from '@/components/auth/CheckEmailCard';
 import { PasswordInput } from '@/components/auth/PasswordInput';
 import LegalFooter from '../components/LegalFooter';
@@ -59,8 +60,9 @@ export default function Login() {
   // Get referral code from localStorage (captured from ?ref= param at module level in auth store)
   const referralCode = getPendingReferralCode() || '';
 
+  const [fromApp] = useState(appEntry);
   const [authMode, setAuthMode] = useState<'login' | 'register'>(() =>
-    referralCode ? 'register' : 'login',
+    referralCode || fromApp === 'newcomer' ? 'register' : 'login',
   );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -76,7 +78,7 @@ export default function Login() {
   const [forgotPasswordSent, setForgotPasswordSent] = useState(false);
   const [forgotPasswordLoading, setForgotPasswordLoading] = useState(false);
   const [forgotPasswordError, setForgotPasswordError] = useState('');
-  const [showEmailForm, setShowEmailForm] = useState(true);
+  const [showEmailForm, setShowEmailForm] = useState(!fromApp);
 
   // Гейт согласия с офертой/политикой для НОВОГО пользователя. Конфиг публичный:
   // нужен до авторизации, чтобы нарисовать чекбоксы ещё на экране входа.
@@ -460,6 +462,13 @@ export default function Login() {
             </div>
           )}
         </div>
+
+        {fromApp && (
+          <p className="flex items-center gap-2.5 rounded-xl border border-accent-500/30 bg-accent-500/10 px-4 py-3 text-sm font-medium text-dark-100">
+            <LinkIcon className="h-4 w-4 flex-shrink-0 text-accent-400" />
+            {t('appEntry.loginHint')}
+          </p>
+        )}
 
         {/* Экран согласия: бэк ответил 428 на автоматический Telegram-вход или регистрацию */}
         {consent.pending ? (

@@ -10369,5 +10369,17 @@
       "privacy": "隐私政策",
       "rules": "服务规则"
     }
+  },
+  "appEntry": {
+    "loginHint": "登录后将带您返回应用",
+    "botForMembers": "如果您已在使用机器人，可通过它登录。第一次使用？请选择其他方式",
+    "ready": "订阅已就绪",
+    "choose": "要添加哪个订阅？",
+    "lasts_other": "剩余 {{count}} 天。",
+    "oneStep": "只需将其添加到应用中。",
+    "open": "在 Null Core 中打开",
+    "copy": "没有打开？复制链接",
+    "copied": "链接已复制，请粘贴到应用中",
+    "copyFailed": "无法复制链接"
   }
 }

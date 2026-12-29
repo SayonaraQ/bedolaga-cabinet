@@ -44,6 +44,7 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { isMobileNavScreen, mobileNavItems } from './mobileNavRoutes';
 import { AppHeader } from './AppHeader';
 import { LogoutButton } from './LogoutButton';
+import { OpenInApp } from '@/components/OpenInApp';
 import { WinterGarland } from '@/components/seasonal/WinterGarland';
 import { SeasonalThemeButton } from './SeasonalThemeButton';
 import { useBackgroundConsumer } from '@/components/backgrounds/BackgroundHost';
@@ -292,6 +293,7 @@ export function AppShell({ children }: AppShellProps) {
           просвет под панелью: фиксированные 112px в standalone iOS не хватало,
           и низ контента уходил под неё. */}
       <main className="mx-auto max-w-6xl py-6 pb-[calc(var(--mobile-nav-clearance)+0.5rem)] pl-[max(1rem,env(safe-area-inset-left,0px))] pr-[max(1rem,env(safe-area-inset-right,0px))] lg:px-6 lg:pb-8">
+        <OpenInApp />
         {children}
       </main>
 

@@ -28,6 +28,7 @@ import { DeviceLimitSheet } from '../components/subscription/DeviceLimitSheet';
 import { API } from '../config/constants';
 import { ChevronRightIcon, StarIcon } from '@/components/icons';
 import { Skeleton, SkeletonGroup } from '@/components/ui/skeleton';
+import { appEntry } from '../utils/appEntry';
 import { safeLocal } from '../utils/safeStorage';
 
 export default function Dashboard() {
@@ -38,6 +39,9 @@ export default function Dashboard() {
   const queryClient = useQueryClient();
   const { isCompleted: isOnboardingCompleted, complete: completeOnboarding } = useOnboarding();
   const [showOnboarding, setShowOnboarding] = useState(false);
+  // Пришёл из приложения за подпиской: обучение и подсказка про снеговика закрыли
+  // бы кнопку возврата, их покажем в обычный заход.
+  const [fromApp] = useState(() => appEntry() !== null);
   const blockingType = useBlockingStore((state) => state.blockingType);
   const [trialError, setTrialError] = useState<string | null>(null);
 
@@ -253,11 +257,11 @@ export default function Dashboard() {
 
   // Show onboarding for new users after data loads
   useEffect(() => {
-    if (!isOnboardingCompleted && !subLoading && !refLoading && !blockingType) {
+    if (!fromApp && !isOnboardingCompleted && !subLoading && !refLoading && !blockingType) {
       const timer = setTimeout(() => setShowOnboarding(true), 500);
       return () => clearTimeout(timer);
     }
-  }, [isOnboardingCompleted, subLoading, refLoading, blockingType]);
+  }, [fromApp, isOnboardingCompleted, subLoading, refLoading, blockingType]);
 
   const onboardingSteps = useMemo(() => {
     type Placement = 'top' | 'bottom' | 'left' | 'right';
@@ -489,6 +493,7 @@ export default function Dashboard() {
 
       <SnowmanTour
         ready={
+          !fromApp &&
           !isMultiTariff &&
           !!subscription &&
           !subscription.is_expired &&

@@ -392,8 +392,9 @@ export default function TelegramLoginButton({ referralCode }: TelegramLoginButto
 
   // Auto-start deep link auth when script fails OR the user opts in manually
   // (with cancellation for Strict Mode)
+  // Пока имя бота не пришло, показывать нечего, а его приход запустил бы второй такой же вход.
   useEffect(() => {
-    if (showDeepLinkUI && !deepLinkToken && !deepLinkPolling) {
+    if (showDeepLinkUI && botUsername && !deepLinkToken && !deepLinkPolling) {
       let cancelled = false;
       const start = async () => {
         if (!cancelled) await startDeepLinkAuth();
@@ -403,7 +404,7 @@ export default function TelegramLoginButton({ referralCode }: TelegramLoginButto
         cancelled = true;
       };
     }
-  }, [showDeepLinkUI, deepLinkToken, deepLinkPolling, startDeepLinkAuth]);
+  }, [showDeepLinkUI, botUsername, deepLinkToken, deepLinkPolling, startDeepLinkAuth]);
 
   // Resume polling immediately when user returns to the page (e.g. after confirming in Telegram)
   // Browsers throttle setTimeout in background tabs, so polling may have stalled.

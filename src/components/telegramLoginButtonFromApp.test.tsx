@@ -9,8 +9,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
  * And the bot signs in only those whom it already knows, so a newcomer is not sent there first.
  */
 
-const { requestDeepLinkToken, translation } = vi.hoisted(() => ({
+const { requestDeepLinkToken, getTelegramWidgetConfig, translation } = vi.hoisted(() => ({
   requestDeepLinkToken: vi.fn(),
+  getTelegramWidgetConfig: vi.fn(),
   translation: { t: (key: string) => key, i18n: { language: 'ru' } },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => translation }));
@@ -23,24 +24,21 @@ vi.mock('../store/auth', () => ({
       loginWithDeepLink: () => new Promise(() => {}),
     }),
 }));
-vi.mock('../api/branding', () => ({
-  brandingApi: {
-    getTelegramWidgetConfig: async () => ({
-      bot_username: 'bot',
-      oidc_enabled: false,
-      oidc_client_id: '',
-      request_access: false,
-      size: 'large',
-      radius: 8,
-      userpic: true,
-    }),
-  },
-}));
+vi.mock('../api/branding', () => ({ brandingApi: { getTelegramWidgetConfig } }));
 vi.mock('../api/auth', () => ({ authApi: { requestDeepLinkToken } }));
 
 import { captureAppEntryFromUrl } from '../utils/appEntry';
 import TelegramLoginButton from './TelegramLoginButton';
 
+const CONFIG = {
+  bot_username: 'bot',
+  oidc_enabled: false,
+  oidc_client_id: '',
+  request_access: false,
+  size: 'large',
+  radius: 8,
+  userpic: true,
+};
 const BOT_LINK = 'https://t.me/bot?start=webauth_token';
 
 function show(search = '/') {
@@ -69,6 +67,7 @@ async function widgetFails() {
 
 beforeEach(() => {
   localStorage.clear();
+  getTelegramWidgetConfig.mockReset().mockResolvedValue(CONFIG);
   requestDeepLinkToken
     .mockReset()
     .mockResolvedValue({ token: 'token', bot_username: 'bot', expires_in: 300 });
@@ -110,4 +109,25 @@ it('a newcomer is told whom the bot suits, and is not sent there unasked', async
   });
   await waitFor(() => expect(botLink()?.getAttribute('href')).toBe(BOT_LINK));
   expect(screen.queryByTestId('qr')).toBeNull();
+});
+
+it('asks for one pass to the bot, however late the settings of the button come', async () => {
+  let configure: (config: typeof CONFIG) => void = () => {};
+  getTelegramWidgetConfig.mockReturnValue(new Promise((resolve) => (configure = resolve)));
+  const passes: Array<(token: string) => void> = [];
+  requestDeepLinkToken.mockImplementation(
+    () =>
+      new Promise((resolve) =>
+        passes.push((token) => resolve({ token, bot_username: 'bot', expires_in: 300 })),
+      ),
+  );
+  show('/?from=app');
+  await act(async () => {});
+  await act(async () => configure(CONFIG));
+  await waitFor(() => expect(passes.length).toBeGreaterThan(0));
+  await act(async () => {
+    for (const [i, give] of passes.entries()) give(`token${i}`);
+  });
+  expect(botLink()?.getAttribute('href')).toBe(`${BOT_LINK}0`);
+  expect(requestDeepLinkToken).toHaveBeenCalledTimes(1);
 });

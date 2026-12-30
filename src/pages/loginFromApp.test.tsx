@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 
@@ -84,4 +84,12 @@ it('offers a newcomer to register, not to sign in', async () => {
   await show('/login?from=app-new');
   expect(hint()).not.toBeNull();
   expect(nameField()).not.toBeNull();
+});
+
+it('keeps the keyboard and screen readers out of the folded e-mail form', async () => {
+  await show('/login?from=app');
+  const field = () => screen.getByLabelText('auth.email').closest('[inert]');
+  expect(field()).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'auth.loginWithEmail' }));
+  expect(field()).toBeNull();
 });

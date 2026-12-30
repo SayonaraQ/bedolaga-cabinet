@@ -582,6 +582,7 @@ export default function Login() {
 
                 {/* Collapsible email form */}
                 <div
+                  inert={fromApp !== null && !showEmailForm}
                   className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
                     showEmailForm ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                   }`}

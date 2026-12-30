@@ -14,8 +14,8 @@ const { getSubscriptions, giveCode, copy, translation } = vi.hoisted(() => ({
   giveCode: vi.fn(),
   copy: vi.fn(),
   translation: {
-    t: (key: string, options?: { count?: number }) =>
-      options?.count === undefined ? key : `${key}:${options.count}`,
+    t: (key: string, options?: { count?: number; account?: string }) =>
+      [key, options?.account ?? options?.count].filter((part) => part !== undefined).join(':'),
     i18n: { language: 'ru' },
   },
 }));
@@ -58,6 +58,8 @@ function show(path = '/', subscriptions = [subscription()]) {
 }
 
 const REQUEST = 'r'.repeat(43);
+const both = (href: string) =>
+  `${href.replace('nullcore:', 'intent:')}&code=c0de#Intent;scheme=nullcore;package=com.nullcore.app;end`;
 
 function comeFromApp(query = 'from=app') {
   window.history.replaceState(null, '', `/?${query}`);
@@ -68,9 +70,10 @@ const openButton = () => screen.queryByRole('link', { name: 'appEntry.open' });
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 20))));
 
 const signIn = (id: number | null) =>
-  useAuthStore.setState({ user: id === null ? null : ({ id } as User) });
+  useAuthStore.setState({ user: id === null ? null : ({ id, first_name: 'Anna' } as User) });
 
 beforeEach(() => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 16; K)');
   localStorage.clear();
   signIn(1);
   getSubscriptions.mockReset();
@@ -215,9 +218,10 @@ it.each(['app', 'app-new'])(
     show();
     await waitFor(() => expect(openButton()).not.toBeNull());
     expect(giveCode).toHaveBeenCalledWith(REQUEST);
-    expect(openButton()?.getAttribute('href')).toBe(`${HREF}&code=c0de`);
+    expect(openButton()?.getAttribute('href')).toBe(both(HREF));
     // The tap is the consent, so the page says what it brings, and asks nothing more.
     expect(screen.getByText('appEntry.links')).toBeTruthy();
+    expect(screen.getByText('appLink.account:Anna')).toBeTruthy();
     expect(screen.queryByText('appLink.title')).toBeNull();
   },
 );
@@ -269,10 +273,7 @@ it('whichever of several subscriptions is taken, the link goes with it', async (
     subscription({ id: 2, tariff_name: 'Family', subscription_url: `${LINK}2` }),
   ]);
   const links = await screen.findAllByRole('link');
-  expect(links.map((it) => it.getAttribute('href'))).toEqual([
-    `${HREF}&code=c0de`,
-    `${HREF}2&code=c0de`,
-  ]);
+  expect(links.map((it) => it.getAttribute('href'))).toEqual([both(HREF), both(`${HREF}2`)]);
 });
 
 it('never gives the code of the account that was open here before', async () => {

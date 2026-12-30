@@ -12,12 +12,18 @@ import {
   openInAppLink,
 } from './appEntry';
 
+function onDevice(userAgent: string, touches: number) {
+  vi.stubGlobal('navigator', { userAgent, maxTouchPoints: touches });
+}
+
 beforeEach(() => {
+  onDevice('Mozilla/5.0 (Linux; Android 16; K) Chrome/143', 5);
   localStorage.clear();
   window.history.replaceState(null, '', '/');
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 function arrive(url: string) {
@@ -111,23 +117,33 @@ it('a later visit from the app without a request takes the old one back', () => 
   expect(appLinkRequest()).toBeNull();
 });
 
-it('on Android the code goes to our app only, whoever else has taken the same address', () => {
-  expect(appAccountLink('c0de', 'Mozilla/5.0 (Linux; Android 16; K) Chrome/143')).toBe(
+it.each([
+  ['an iPhone', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)', 5],
+  ['a Mac', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', 0],
+  ['a computer with Linux', 'Mozilla/5.0 (X11; Linux x86_64) Chrome/143', 0],
+])('%s gets no link: any app there may take a code meant for ours', (_, userAgent, touches) => {
+  onDevice(userAgent, touches);
+  arrive(`/?from=app&link=${REQUEST}`);
+  expect(appEntry()).toBe('member');
+  expect(appLinkRequest()).toBeNull();
+});
+
+it('knows an Android tablet that asks for the pages of a computer', () => {
+  onDevice('Mozilla/5.0 (X11; Linux x86_64) Chrome/143', 5);
+  arrive(`/?from=app&link=${REQUEST}`);
+  expect(appLinkRequest()).toBe(REQUEST);
+});
+
+it('the code goes to our app only, whoever else has taken the same address', () => {
+  expect(appAccountLink('c0de')).toBe(
     'intent://account?code=c0de#Intent;scheme=nullcore;package=com.nullcore.app;end',
-  );
-  expect(appAccountLink('c0de', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)')).toBe(
-    'nullcore://account?code=c0de',
   );
 });
 
-it('one link takes the subscription and the code to our app only', () => {
-  const link = 'https://speed.example.com/AbC?x=1&y=2;z#Intent;end';
-  const url = 'https%3A%2F%2Fspeed.example.com%2FAbC%3Fx%3D1%26y%3D2%3Bz%23Intent%3Bend';
-  expect(openInAppLink(link, 'c0de', 'Mozilla/5.0 (Linux; Android 16; K) Chrome/143')).toBe(
-    `intent://add?url=${url}&code=c0de#Intent;scheme=nullcore;package=com.nullcore.app;end`,
-  );
-  expect(openInAppLink(link, 'c0de', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1)')).toBe(
-    `nullcore://add?url=${url}&code=c0de`,
+it('one link takes the subscription and the code', () => {
+  expect(openInAppLink('https://speed.example.com/AbC?x=1&y=2;z#Intent;end', 'c0de')).toBe(
+    'intent://add?url=https%3A%2F%2Fspeed.example.com%2FAbC%3Fx%3D1%26y%3D2%3Bz%23Intent%3Bend' +
+      '&code=c0de#Intent;scheme=nullcore;package=com.nullcore.app;end',
   );
 });
 

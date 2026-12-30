@@ -14,6 +14,7 @@ import {
   clearAppEntry,
   openInAppLink,
 } from '@/utils/appEntry';
+import { accountName } from '@/utils/accountName';
 import { copyToClipboard } from '@/utils/clipboard';
 import { LinkApp } from './LinkApp';
 
@@ -49,7 +50,8 @@ function TakeSubscription({ request }: { request: string | null }) {
 
   // The cache outlives a sign-out, so the list belongs to an account: the button must not hand
   // over the subscription of the one that was open here before.
-  const userId = useAuthStore((state) => state.user?.id);
+  const user = useAuthStore((state) => state.user);
+  const userId = user?.id;
   const { data } = useQuery({
     queryKey: ['subscriptions-list', userId],
     queryFn: () => subscriptionApi.getSubscriptions(),
@@ -116,7 +118,14 @@ function TakeSubscription({ request }: { request: string | null }) {
           </a>
         ))}
       </div>
-      {code.data && <p className="mt-3 text-sm text-dark-400">{t('appEntry.links')}</p>}
+      {user && code.data && (
+        <div className="mt-3 text-sm text-dark-400">
+          <p>{t('appEntry.links')}</p>
+          <p className="mt-1 break-words font-medium text-dark-200">
+            {t('appLink.account', { account: accountName(user) })}
+          </p>
+        </div>
+      )}
       {single && (
         <button
           type="button"

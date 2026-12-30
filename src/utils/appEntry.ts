@@ -60,7 +60,7 @@ export function appEntry(): AppEntry | null {
 
 export function appLinkRequest(): string | null {
   const link = mark()?.link;
-  return typeof link === 'string' && REQUEST.test(link) ? link : null;
+  return typeof link === 'string' && REQUEST.test(link) && isAndroid() ? link : null;
 }
 
 export function appWantsOnlyLink(): boolean {
@@ -73,29 +73,28 @@ export function clearAppEntry(): void {
 
 /**
  * Any app may claim `nullcore://`, but on Android a link can name the one it is for: whoever asks
- * for a link in our name does not get the code.
+ * for a link in our name does not get the code. Nowhere else can it, so there we give no codes.
  */
-function toOurApp(what: string, userAgent: string): string {
-  return /android/i.test(userAgent)
-    ? `intent://${what}#Intent;scheme=nullcore;package=com.nullcore.app;end`
-    : `nullcore://${what}`;
+function isAndroid(): boolean {
+  const { userAgent, maxTouchPoints } = navigator;
+  // Chrome on a tablet passes itself off as a computer.
+  return /android/i.test(userAgent) || (/linux/i.test(userAgent) && maxTouchPoints > 1);
 }
+
+const toOurApp = (what: string) =>
+  `intent://${what}#Intent;scheme=nullcore;package=com.nullcore.app;end`;
 
 /**
  * What the app understands: it takes the whole address of a subscription from one parameter, and
  * a code to link itself with from another.
  */
-export function openInAppLink(
-  subscriptionUrl: string,
-  code?: string,
-  userAgent = navigator.userAgent,
-): string {
+export function openInAppLink(subscriptionUrl: string, code?: string): string {
   const add = `add?url=${encodeURIComponent(subscriptionUrl)}`;
-  return code ? toOurApp(`${add}&code=${code}`, userAgent) : `nullcore://${add}`;
+  return code ? toOurApp(`${add}&code=${code}`) : `nullcore://${add}`;
 }
 
-export function appAccountLink(code: string, userAgent = navigator.userAgent): string {
-  return toOurApp(`account?code=${code}`, userAgent);
+export function appAccountLink(code: string): string {
+  return toOurApp(`account?code=${code}`);
 }
 
 /**

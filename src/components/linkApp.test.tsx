@@ -47,6 +47,7 @@ const linkButton = () => screen.queryByRole('link', { name: 'appLink.link' });
 const settle = () => act(async () => void (await new Promise((done) => setTimeout(done, 20))));
 
 beforeEach(() => {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Linux; Android 16; K)');
   localStorage.clear();
   useAuthStore.setState({
     user: { id: 1, first_name: 'Anna', username: 'anna', email: null } as unknown as User,
@@ -63,7 +64,9 @@ it('asks before linking and says which account it is', async () => {
   show();
   await waitFor(() => expect(linkButton()).not.toBeNull());
   expect(giveCode).toHaveBeenCalledWith(REQUEST);
-  expect(linkButton()?.getAttribute('href')).toBe('nullcore://account?code=c0de');
+  expect(linkButton()?.getAttribute('href')).toBe(
+    'intent://account?code=c0de#Intent;scheme=nullcore;package=com.nullcore.app;end',
+  );
   expect(screen.getByText('appLink.account:@anna')).toBeTruthy();
   // One question at a time: the card with the subscription is not there.
   expect(getSubscriptions).not.toHaveBeenCalled();
@@ -130,6 +133,8 @@ it('comes back to a page with a fresh code: the old one may have run out meanwhi
   giveCode.mockResolvedValue({ code: 'fresh', expires_in: 300 });
   act(() => void window.dispatchEvent(new Event('visibilitychange')));
   await waitFor(() =>
-    expect(linkButton()?.getAttribute('href')).toBe('nullcore://account?code=fresh'),
+    expect(linkButton()?.getAttribute('href')).toBe(
+      'intent://account?code=fresh#Intent;scheme=nullcore;package=com.nullcore.app;end',
+    ),
   );
 });

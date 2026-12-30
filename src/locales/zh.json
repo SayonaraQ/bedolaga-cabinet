@@ -10381,5 +10381,23 @@
     "copy": "没有打开？复制链接",
     "copied": "链接已复制，请粘贴到应用中",
     "copyFailed": "无法复制链接"
+  },
+  "appLink": {
+    "title": "将应用与账户关联？",
+    "what": "应用将无需再次登录即可打开您的账户，并在付款到账或客服回复时通知您。",
+    "account": "账户：{{account}}",
+    "link": "关联",
+    "notNow": "暂不",
+    "noContact": "请先添加 Telegram 或验证邮箱：否则账户无法恢复。",
+    "addContact": "添加",
+    "another": "打开账户 {{account}}？",
+    "anotherHint": "当前已打开另一个账户。",
+    "switch": "打开",
+    "stay": "保留当前账户",
+    "phones": "手机上的应用",
+    "phonesHint": "这些手机无需登录即可打开您的账户。如果手机丢失，请取消关联。",
+    "phone": "手机",
+    "unlink": "取消关联",
+    "unlinkFailed": "无法取消关联，请重试。"
   }
 }

@@ -1,26 +1,37 @@
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
 
 import { subscriptionApi } from '@/api/subscription';
 import { CheckIcon } from '@/components/icons';
 import { useAuthStore } from '@/store/auth';
-import { appEntry, clearAppEntry, openInAppLink } from '@/utils/appEntry';
+import { appEntry, appLinkRequest, clearAppEntry, openInAppLink } from '@/utils/appEntry';
 import { copyToClipboard } from '@/utils/clipboard';
+import { LinkApp } from './LinkApp';
 
 /** Where a person finds themselves after signing in, after the trial and after a payment. */
 const PAGES = /^\/(?:subscriptions(?:\/\d+)?|connection)?\/?$/;
 const USABLE = ['active', 'trial', 'limited'];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** What a person who came from the app has come for. Nobody else sees anything here. */
+export function OpenInApp() {
+  const { pathname } = useLocation();
+  const [request] = useState(appLinkRequest);
+  const [answered, setAnswered] = useState(false);
+  const done = useCallback(() => setAnswered(true), []);
+  if (!request) return <TakeSubscription />;
+  return answered || !PAGES.test(pathname) ? null : <LinkApp request={request} onDone={done} />;
+}
+
 /**
- * The way back to the app for a person who came from it. Nobody else sees it.
+ * The way back to the app.
  *
  * The button is a plain link on purpose: Chrome on Android opens another app only from a tap on
  * a link, a hidden frame (see openAppScheme) does nothing there.
  */
-export function OpenInApp() {
+function TakeSubscription() {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   // Read once: the card stays on the page for the person who came back because nothing opened.

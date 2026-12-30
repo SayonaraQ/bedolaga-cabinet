@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { authApi } from '../api/auth';
 import { brandingApi, type TelegramWidgetConfig, type EmailAuthEnabled } from '../api/branding';
 import { useToast } from '../components/Toast';
+import { LinkedPhones } from '../components/LinkedPhones';
 import { Card } from '@/components/data-display/Card';
 import { Button } from '@/components/primitives/Button';
 import { staggerContainer, staggerItem } from '@/components/motion/transitions';
@@ -901,6 +902,7 @@ export default function ConnectedAccounts() {
           </Card>
         </motion.div>
       ))}
+      <LinkedPhones />
     </motion.div>
   );
 }

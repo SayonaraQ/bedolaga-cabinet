@@ -10524,5 +10524,23 @@
     "copy": "Did not open? Copy the link",
     "copied": "Link copied, paste it in the app",
     "copyFailed": "Could not copy the link"
+  },
+  "appLink": {
+    "title": "Link the app to your account?",
+    "what": "The app will open your account without signing in again and tell you when a payment arrives or support replies.",
+    "account": "Account: {{account}}",
+    "link": "Link",
+    "notNow": "Not now",
+    "noContact": "First add Telegram or confirm your e-mail: without them the account cannot be recovered.",
+    "addContact": "Add",
+    "another": "Open the account {{account}}?",
+    "anotherHint": "Another account is open here now.",
+    "switch": "Open",
+    "stay": "Stay in mine",
+    "phones": "App on your phone",
+    "phonesHint": "These phones open your account without signing in. If you lose one, unlink it.",
+    "phone": "Phone",
+    "unlink": "Unlink",
+    "unlinkFailed": "Could not unlink. Try again."
   }
 }

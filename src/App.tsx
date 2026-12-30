@@ -81,6 +81,7 @@ const PurchaseSuccess = lazyWithRetry(() => import('./pages/PurchaseSuccess'));
 const GiftClaim = lazyWithRetry(() => import('./pages/GiftClaim'));
 const RenewSubscription = lazyWithRetry(() => import('./pages/RenewSubscription'));
 const AutoLogin = lazyWithRetry(() => import('./pages/AutoLogin'));
+const AppLogin = lazyWithRetry(() => import('./pages/AppLogin'));
 const TopUpMethodSelect = lazyWithRetry(() => import('./pages/TopUpMethodSelect'));
 const TopUpAmount = lazyWithRetry(() => import('./pages/TopUpAmount'));
 const TopUpResult = lazyWithRetry(() => import('./pages/TopUpResult'));
@@ -359,6 +360,14 @@ function App() {
           element={
             <LazyPage>
               <AutoLogin />
+            </LazyPage>
+          }
+        />
+        <Route
+          path="/app-login"
+          element={
+            <LazyPage>
+              <AppLogin />
             </LazyPage>
           }
         />

@@ -10521,6 +10521,7 @@
     "lasts_other": "{{count}} days left.",
     "oneStep": "All that is left is to add it to the app.",
     "open": "Open in Null Core",
+    "links": "The app will open the cabinet without signing in",
     "copy": "Did not open? Copy the link",
     "copied": "Link copied, paste it in the app",
     "copyFailed": "Could not copy the link"

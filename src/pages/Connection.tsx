@@ -10,6 +10,7 @@ import { subscriptionApi } from '../api/subscription';
 import { useTelegramSDK } from '../hooks/useTelegramSDK';
 import { useHaptic } from '@/platform';
 import { PhoneIcon, SettingsIcon } from '@/components/icons';
+import { fromCabinet } from '../utils/appEntry';
 import { resolveTemplate, hasTemplates } from '../utils/templateEngine';
 import { openAppScheme } from '../utils/openAppScheme';
 import { isHappCryptolinkMode, resolveConnectionUrlForUi } from '../utils/connectionLink';
@@ -152,6 +153,7 @@ export default function Connection() {
       ) {
         resolved = qrConnectionUrl;
       }
+      resolved = fromCabinet(resolved);
       const isHttpUrl = /^https?:\/\//i.test(resolved);
       const finalUrlForTelegram = isHttpUrl
         ? resolved

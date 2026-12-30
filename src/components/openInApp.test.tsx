@@ -9,8 +9,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
  * see it, nor pay for it with a request.
  */
 
-const { getSubscriptions, copy, translation } = vi.hoisted(() => ({
+const { getSubscriptions, giveCode, copy, translation } = vi.hoisted(() => ({
   getSubscriptions: vi.fn(),
+  giveCode: vi.fn(),
   copy: vi.fn(),
   translation: {
     t: (key: string, options?: { count?: number }) =>
@@ -20,6 +21,7 @@ const { getSubscriptions, copy, translation } = vi.hoisted(() => ({
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => translation }));
 vi.mock('@/api/subscription', () => ({ subscriptionApi: { getSubscriptions } }));
+vi.mock('@/api/appLink', () => ({ appLinkApi: { giveCode } }));
 vi.mock('@/utils/clipboard', () => ({ copyToClipboard: copy }));
 
 import { useAuthStore } from '@/store/auth';
@@ -55,8 +57,10 @@ function show(path = '/', subscriptions = [subscription()]) {
   );
 }
 
-function comeFromApp() {
-  window.history.replaceState(null, '', '/?from=app');
+const REQUEST = 'r'.repeat(43);
+
+function comeFromApp(query = 'from=app') {
+  window.history.replaceState(null, '', `/?${query}`);
   captureAppEntryFromUrl();
 }
 
@@ -70,6 +74,7 @@ beforeEach(() => {
   localStorage.clear();
   signIn(1);
   getSubscriptions.mockReset();
+  giveCode.mockReset().mockResolvedValue({ code: 'c0de', expires_in: 300 });
   copy.mockReset().mockResolvedValue(undefined);
 });
 afterEach(cleanup);
@@ -201,4 +206,81 @@ it('never offers the subscription of the account that was open here before', asy
   await settle();
   expect(openButton()).toBeNull();
   expect(getSubscriptions).toHaveBeenCalledTimes(2);
+});
+
+it.each(['app', 'app-new'])(
+  'from=%s: one tap brings the subscription and the link',
+  async (from) => {
+    comeFromApp(`from=${from}&link=${REQUEST}`);
+    show();
+    await waitFor(() => expect(openButton()).not.toBeNull());
+    expect(giveCode).toHaveBeenCalledWith(REQUEST);
+    expect(openButton()?.getAttribute('href')).toBe(`${HREF}&code=c0de`);
+    // The tap is the consent, so the page says what it brings, and asks nothing more.
+    expect(screen.getByText('appEntry.links')).toBeTruthy();
+    expect(screen.queryByText('appLink.title')).toBeNull();
+  },
+);
+
+it('an older app that asks for no link gets the subscription only', async () => {
+  comeFromApp();
+  show();
+  await waitFor(() => expect(openButton()).not.toBeNull());
+  expect(giveCode).not.toHaveBeenCalled();
+  expect(screen.queryByText('appEntry.links')).toBeNull();
+});
+
+it.each([403, 404, 429, 500])(
+  'the subscription is there even if the server says %i to the link',
+  async (status) => {
+    giveCode.mockRejectedValue({ response: { status } });
+    comeFromApp(`from=app&link=${REQUEST}`);
+    show();
+    await waitFor(() => expect(openButton()).not.toBeNull());
+    expect(openButton()?.getAttribute('href')).toBe(HREF);
+    expect(screen.queryByText('appEntry.links')).toBeNull();
+  },
+);
+
+it('waits for the code: an early tap would leave the app without the link', async () => {
+  let give: (value: unknown) => void = () => {};
+  giveCode.mockReturnValue(new Promise((done) => (give = done)));
+  comeFromApp(`from=app&link=${REQUEST}`);
+  show();
+  await waitFor(() => expect(giveCode).toHaveBeenCalled());
+  await settle();
+  expect(openButton()).toBeNull();
+  await act(async () => give({ code: 'c0de', expires_in: 300 }));
+  await waitFor(() => expect(openButton()).not.toBeNull());
+});
+
+it('asks for no code while there is nothing to add', async () => {
+  comeFromApp(`from=app-new&link=${REQUEST}`);
+  show('/', []);
+  await waitFor(() => expect(getSubscriptions).toHaveBeenCalled());
+  await settle();
+  expect(giveCode).not.toHaveBeenCalled();
+});
+
+it('whichever of several subscriptions is taken, the link goes with it', async () => {
+  comeFromApp(`from=app&link=${REQUEST}`);
+  show('/', [
+    subscription(),
+    subscription({ id: 2, tariff_name: 'Family', subscription_url: `${LINK}2` }),
+  ]);
+  const links = await screen.findAllByRole('link');
+  expect(links.map((it) => it.getAttribute('href'))).toEqual([
+    `${HREF}&code=c0de`,
+    `${HREF}2&code=c0de`,
+  ]);
+});
+
+it('never gives the code of the account that was open here before', async () => {
+  comeFromApp(`from=app&link=${REQUEST}`);
+  show();
+  await waitFor(() => expect(openButton()).not.toBeNull());
+  giveCode.mockReturnValue(new Promise(() => {}));
+  act(() => signIn(2));
+  await waitFor(() => expect(giveCode).toHaveBeenCalledTimes(2));
+  expect(openButton()).toBeNull();
 });

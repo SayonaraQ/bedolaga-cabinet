@@ -38,7 +38,7 @@ function show(path = '/') {
 }
 
 function comeFromApp(link = `&link=${REQUEST}`) {
-  window.history.replaceState(null, '', `/?from=app${link}`);
+  window.history.replaceState(null, '', `/?from=app-link${link}`);
   captureAppEntryFromUrl();
 }
 
@@ -121,4 +121,15 @@ it('does not disturb a payment', async () => {
   show('/balance/top-up');
   await settle();
   expect(giveCode).not.toHaveBeenCalled();
+});
+
+it('comes back to a page with a fresh code: the old one may have run out meanwhile', async () => {
+  comeFromApp();
+  show();
+  await waitFor(() => expect(linkButton()).not.toBeNull());
+  giveCode.mockResolvedValue({ code: 'fresh', expires_in: 300 });
+  act(() => void window.dispatchEvent(new Event('visibilitychange')));
+  await waitFor(() =>
+    expect(linkButton()?.getAttribute('href')).toBe('nullcore://account?code=fresh'),
+  );
 });

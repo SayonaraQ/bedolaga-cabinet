@@ -5,8 +5,10 @@ import {
   appAccountLink,
   appEntry,
   appLinkRequest,
+  appWantsOnlyLink,
   captureAppEntryFromUrl,
   clearAppEntry,
+  fromCabinet,
   openInAppLink,
 } from './appEntry';
 
@@ -92,6 +94,17 @@ it.each(['', 'short', `${REQUEST}x`, `${REQUEST.slice(1)}"`])('ignores the reque
   expect(appLinkRequest()).toBeNull();
 });
 
+it('tells a person who needs a subscription from one who only links the app', () => {
+  arrive(`/?from=app&link=${REQUEST}`);
+  expect(appWantsOnlyLink()).toBe(false);
+  arrive(`/?from=app-link&link=${REQUEST}`);
+  expect(appWantsOnlyLink()).toBe(true);
+  expect(appLinkRequest()).toBe(REQUEST);
+  expect(appEntry()).toBe('member');
+  clearAppEntry();
+  expect(appWantsOnlyLink()).toBe(false);
+});
+
 it('a later visit from the app without a request takes the old one back', () => {
   arrive(`/?from=app&link=${REQUEST}`);
   arrive('/?from=app');
@@ -104,5 +117,24 @@ it('on Android the code goes to our app only, whoever else has taken the same ad
   );
   expect(appAccountLink('c0de', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X)')).toBe(
     'nullcore://account?code=c0de',
+  );
+});
+
+it('one link takes the subscription and the code to our app only', () => {
+  const link = 'https://speed.example.com/AbC?x=1&y=2;z#Intent;end';
+  const url = 'https%3A%2F%2Fspeed.example.com%2FAbC%3Fx%3D1%26y%3D2%3Bz%23Intent%3Bend';
+  expect(openInAppLink(link, 'c0de', 'Mozilla/5.0 (Linux; Android 16; K) Chrome/143')).toBe(
+    `intent://add?url=${url}&code=c0de#Intent;scheme=nullcore;package=com.nullcore.app;end`,
+  );
+  expect(openInAppLink(link, 'c0de', 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_1)')).toBe(
+    `nullcore://add?url=${url}&code=c0de`,
+  );
+});
+
+it('tells our app, and no other, that the subscription comes from the cabinet of its owner', () => {
+  const link = 'nullcore://add?url=https%3A%2F%2Fspeed.example.com%2FAbC';
+  expect(fromCabinet(link)).toBe(`${link}&from=cabinet`);
+  expect(fromCabinet('incy://import/https://speed.example.com/AbC')).toBe(
+    'incy://import/https://speed.example.com/AbC',
   );
 });

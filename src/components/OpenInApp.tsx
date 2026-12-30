@@ -5,8 +5,15 @@ import { useLocation } from 'react-router';
 
 import { subscriptionApi } from '@/api/subscription';
 import { CheckIcon } from '@/components/icons';
+import { useAppCode } from '@/hooks/useAppCode';
 import { useAuthStore } from '@/store/auth';
-import { appEntry, appLinkRequest, clearAppEntry, openInAppLink } from '@/utils/appEntry';
+import {
+  appEntry,
+  appLinkRequest,
+  appWantsOnlyLink,
+  clearAppEntry,
+  openInAppLink,
+} from '@/utils/appEntry';
 import { copyToClipboard } from '@/utils/clipboard';
 import { LinkApp } from './LinkApp';
 
@@ -19,19 +26,20 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function OpenInApp() {
   const { pathname } = useLocation();
   const [request] = useState(appLinkRequest);
+  const [onlyLink] = useState(appWantsOnlyLink);
   const [answered, setAnswered] = useState(false);
   const done = useCallback(() => setAnswered(true), []);
-  if (!request) return <TakeSubscription />;
+  if (!request || !onlyLink) return <TakeSubscription request={request} />;
   return answered || !PAGES.test(pathname) ? null : <LinkApp request={request} onDone={done} />;
 }
 
 /**
- * The way back to the app.
+ * The way back to the app. If it asks for a link to the account, one tap brings both.
  *
  * The button is a plain link on purpose: Chrome on Android opens another app only from a tap on
  * a link, a hidden frame (see openAppScheme) does nothing there.
  */
-function TakeSubscription() {
+function TakeSubscription({ request }: { request: string | null }) {
   const { t } = useTranslation();
   const { pathname } = useLocation();
   // Read once: the card stays on the page for the person who came back because nothing opened.
@@ -58,13 +66,15 @@ function TakeSubscription() {
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [fromApp]);
 
-  if (!fromApp || !PAGES.test(pathname)) return null;
+  const isHere = fromApp && PAGES.test(pathname);
   const ready = (data?.subscriptions ?? []).flatMap((item) =>
     USABLE.includes(item.status) && item.subscription_url
       ? [{ ...item, url: item.subscription_url }]
       : [],
   );
-  if (ready.length === 0) return null;
+  // Without a code (the link is off, no way to restore the account) the subscription goes alone.
+  const code = useAppCode(request, isHere && ready.length > 0);
+  if (!isHere || ready.length === 0 || code.isLoading) return null;
 
   const [first] = ready;
   const single = ready.length === 1;
@@ -96,7 +106,7 @@ function TakeSubscription() {
         {ready.map((item) => (
           <a
             key={item.id}
-            href={openInAppLink(item.url)}
+            href={openInAppLink(item.url, code.data?.code)}
             onClick={() => {
               opening.current = true;
             }}
@@ -106,6 +116,7 @@ function TakeSubscription() {
           </a>
         ))}
       </div>
+      {code.data && <p className="mt-3 text-sm text-dark-400">{t('appEntry.links')}</p>}
       {single && (
         <button
           type="button"

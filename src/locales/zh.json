@@ -10378,6 +10378,7 @@
     "lasts_other": "剩余 {{count}} 天。",
     "oneStep": "只需将其添加到应用中。",
     "open": "在 Null Core 中打开",
+    "links": "应用打开个人中心时无需登录",
     "copy": "没有打开？复制链接",
     "copied": "链接已复制，请粘贴到应用中",
     "copyFailed": "无法复制链接"

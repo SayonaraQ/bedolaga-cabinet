@@ -10395,6 +10395,7 @@
     "signIn": "重新登录",
     "another": "打开账户 {{account}}？",
     "anotherHint": "当前已打开另一个账户。",
+    "firstHint": "Null Core 应用以这种方式打开个人中心。如果这不是您的账户，请不要打开。",
     "switch": "打开",
     "stay": "保留当前账户",
     "phones": "手机上的应用",

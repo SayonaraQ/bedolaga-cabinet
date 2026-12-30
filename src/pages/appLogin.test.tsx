@@ -61,6 +61,8 @@ const place = () => screen.getByTestId('place').textContent;
 
 beforeEach(() => {
   localStorage.clear();
+  // This browser has opened the account of the app before.
+  localStorage.setItem('app_login_account', '2');
   client.setQueryData(['subscriptions-list', 1], 'of the old account');
   setTokens.mockReset();
   setUser.mockReset();
@@ -155,4 +157,34 @@ it('leaves the session a person has opened themselves in their own account', asy
   await waitFor(() => expect(place()).toBe('/support'));
   expect(setTokens).not.toHaveBeenCalled();
   await act(async () => {});
+});
+
+it('shows whose account it is before a browser without a session opens it for the first time', async () => {
+  // Anybody may send a link that leads into their own account.
+  localStorage.clear();
+  open(`/app-login?to=/support#${CODE}`);
+  await screen.findByText('appLink.another:New');
+  screen.getByText('appLink.firstHint');
+  expect(setTokens).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'appLink.switch' }));
+  await waitFor(() => expect(place()).toBe('/support'));
+  expect(setTokens).toHaveBeenCalledWith('a', 'r');
+  expect(localStorage.getItem('app_login_account')).toBe('2');
+});
+
+it('a refused account is not remembered', async () => {
+  localStorage.setItem('app_login_account', '7');
+  open(`/app-login#${CODE}`);
+  fireEvent.click(await screen.findByRole('button', { name: 'appLink.notNow' }));
+  await waitFor(() => expect(place()).toBe('/'));
+  expect(setTokens).not.toHaveBeenCalled();
+  expect(localStorage.getItem('app_login_account')).toBe('7');
+});
+
+it('an account the person has signed in to here is known', async () => {
+  localStorage.clear();
+  open(`/app-login#${CODE}`, 2);
+  await waitFor(() => expect(place()).toBe('/'));
+  expect(localStorage.getItem('app_login_account')).toBe('2');
 });

@@ -7,10 +7,14 @@ import { appLinkApi } from '@/api/appLink';
 import { useAuthStore } from '@/store/auth';
 import type { AuthResponse } from '@/types';
 import { accountName } from '@/utils/accountName';
+import { safeLocal } from '@/utils/safeStorage';
 import { tokenStorage } from '@/utils/token';
 
 /** Only pages of the cabinet itself. */
 const PAGE = /^\/(?:[\w-]+(?:\/[\w-]+)*)?$/;
+
+/** The account this browser has already been in: by the person's own sign-in or with their consent. */
+const KNOWN = 'app_login_account';
 
 /**
  * The app opens `/app-login?to=/support#<code>`. The code comes after `#`, so it is in no log and
@@ -23,6 +27,7 @@ export default function AppLogin() {
   const { hash } = useLocation();
   const [params] = useSearchParams();
   const [other, setOther] = useState<AuthResponse | null>(null);
+  const [isTaken, setTaken] = useState(false);
   const started = useRef(false);
   const to = params.get('to') ?? '/';
   const page = PAGE.test(to) ? to : '/';
@@ -33,6 +38,7 @@ export default function AppLogin() {
       queryClient.clear();
       setTokens(access_token, refresh_token);
       setUser(user);
+      safeLocal.setItem(KNOWN, String(user.id));
       await checkAdminStatus();
       navigate(page, { replace: true });
     },
@@ -50,12 +56,16 @@ export default function AppLogin() {
       const { isAuthenticated, user } = useAuthStore.getState();
       // With a session kept, the server just could not say whose it is.
       const isTaken = isAuthenticated || tokenStorage.getRefreshToken() !== null;
-      if (!entered || (isAuthenticated && user?.id === entered.user.id)) {
+      const isOwn = entered !== null && isAuthenticated && user?.id === entered.user.id;
+      if (isOwn) safeLocal.setItem(KNOWN, String(entered.user.id));
+      if (!entered || isOwn) {
         // An old code changes nothing for a person who is signed in anyway, nor does a good one:
         // the session it opens ends with the link and cannot link another phone.
         navigate(isAuthenticated ? page : '/login', { replace: true });
-      } else if (isTaken && user?.id !== entered.user.id) {
-        // Somebody else's link must not quietly put another account in the place of one's own.
+      } else if (isTaken || safeLocal.getItem(KNOWN) !== String(entered.user.id)) {
+        // Somebody else's link must not quietly put another account in the place of one's own,
+        // nor open it to a person who is signed out and would take it for theirs.
+        setTaken(isTaken);
         setOther(entered);
       } else {
         await signIn(entered);
@@ -71,7 +81,9 @@ export default function AppLogin() {
           <h1 className="break-words text-lg font-semibold text-dark-50">
             {t('appLink.another', { account: accountName(other.user) })}
           </h1>
-          <p className="mt-1.5 text-sm text-dark-400">{t('appLink.anotherHint')}</p>
+          <p className="mt-1.5 text-sm text-dark-400">
+            {t(isTaken ? 'appLink.anotherHint' : 'appLink.firstHint')}
+          </p>
           <button
             type="button"
             onClick={() => signIn(other)}
@@ -84,7 +96,7 @@ export default function AppLogin() {
             onClick={() => navigate('/', { replace: true })}
             className="mt-3 w-full py-2 text-sm font-medium text-dark-300 transition-colors hover:text-dark-100"
           >
-            {t('appLink.stay')}
+            {t(isTaken ? 'appLink.stay' : 'appLink.notNow')}
           </button>
         </section>
       ) : (

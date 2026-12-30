@@ -10538,6 +10538,7 @@
     "signIn": "Sign in again",
     "another": "Open the account {{account}}?",
     "anotherHint": "Another account is open here now.",
+    "firstHint": "This is how the Null Core app opens the cabinet. If the account is not yours, do not open it.",
     "switch": "Open",
     "stay": "Stay in mine",
     "phones": "App on your phone",

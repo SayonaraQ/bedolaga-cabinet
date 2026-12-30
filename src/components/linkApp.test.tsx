@@ -148,3 +148,16 @@ it('a code that has run out is not on the page while a new one is on its way', a
   await waitFor(() => expect(linkButton()).not.toBeNull());
   await waitFor(() => expect(linkButton()).toBeNull());
 });
+
+it('a person who came in from a linked phone, or whose tab is out of date, signs in again', async () => {
+  const logout = vi.fn();
+  useAuthStore.setState({ logout });
+  refuse(409);
+  comeFromApp();
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'appLink.signIn' }));
+  expect(logout).toHaveBeenCalledTimes(1);
+  // The question comes back after they have signed in.
+  expect(appEntry()).toBe('member');
+  expect(linkButton()).toBeNull();
+});

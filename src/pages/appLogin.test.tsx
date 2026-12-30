@@ -60,6 +60,7 @@ function open(address: string, signedInAs: number | null = null) {
 const place = () => screen.getByTestId('place').textContent;
 
 beforeEach(() => {
+  localStorage.clear();
   client.setQueryData(['subscriptions-list', 1], 'of the old account');
   setTokens.mockReset();
   setUser.mockReset();
@@ -133,6 +134,13 @@ it('waits until the browser remembers who is signed in', async () => {
   expect(setTokens).not.toHaveBeenCalled();
 });
 
+it('asks as well if it could not find out who is signed in here', async () => {
+  localStorage.setItem('refresh_token', 'of somebody');
+  open(`/app-login#${CODE}`);
+  await screen.findByText('appLink.another:New');
+  expect(setTokens).not.toHaveBeenCalled();
+});
+
 it('forgets what it has loaded for the other account', async () => {
   open(`/app-login#${CODE}`, 1);
   fireEvent.click(await screen.findByRole('button', { name: 'appLink.switch' }));
@@ -141,9 +149,10 @@ it('forgets what it has loaded for the other account', async () => {
   expect(client.getQueryData(['subscriptions-list', 1])).toBeUndefined();
 });
 
-it('says nothing to a person who comes to their own account again', async () => {
-  open(`/app-login#${CODE}`, 2);
-  await waitFor(() => expect(place()).toBe('/'));
-  expect(setTokens).toHaveBeenCalled();
+it('leaves the session a person has opened themselves in their own account', async () => {
+  // One opened by the phone ends with the link and cannot link anything.
+  open(`/app-login?to=/support#${CODE}`, 2);
+  await waitFor(() => expect(place()).toBe('/support'));
+  expect(setTokens).not.toHaveBeenCalled();
   await act(async () => {});
 });

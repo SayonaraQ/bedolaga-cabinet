@@ -10534,6 +10534,8 @@
     "notNow": "Not now",
     "noContact": "First add Telegram or confirm your e-mail: without them the account cannot be recovered.",
     "addContact": "Add",
+    "again": "To link the app, sign in to your account again.",
+    "signIn": "Sign in again",
     "another": "Open the account {{account}}?",
     "anotherHint": "Another account is open here now.",
     "switch": "Open",

@@ -7,6 +7,7 @@ import { appLinkApi } from '@/api/appLink';
 import { useAuthStore } from '@/store/auth';
 import type { AuthResponse } from '@/types';
 import { accountName } from '@/utils/accountName';
+import { tokenStorage } from '@/utils/token';
 
 /** Only pages of the cabinet itself. */
 const PAGE = /^\/(?:[\w-]+(?:\/[\w-]+)*)?$/;
@@ -47,10 +48,13 @@ export default function AppLogin() {
       const code = hash.slice(1);
       const entered = code ? await appLinkApi.enter(code).catch(() => null) : null;
       const { isAuthenticated, user } = useAuthStore.getState();
-      if (!entered) {
-        // An old code changes nothing for a person who is signed in anyway.
+      // With a session kept, the server just could not say whose it is.
+      const isTaken = isAuthenticated || tokenStorage.getRefreshToken() !== null;
+      if (!entered || (isAuthenticated && user?.id === entered.user.id)) {
+        // An old code changes nothing for a person who is signed in anyway, nor does a good one:
+        // the session it opens ends with the link and cannot link another phone.
         navigate(isAuthenticated ? page : '/login', { replace: true });
-      } else if (isAuthenticated && user && user.id !== entered.user.id) {
+      } else if (isTaken && user?.id !== entered.user.id) {
         // Somebody else's link must not quietly put another account in the place of one's own.
         setOther(entered);
       } else {

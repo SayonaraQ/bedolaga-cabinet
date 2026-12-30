@@ -10391,6 +10391,8 @@
     "notNow": "暂不",
     "noContact": "请先添加 Telegram 或验证邮箱：否则账户无法恢复。",
     "addContact": "添加",
+    "again": "要关联应用，请重新登录账户。",
+    "signIn": "重新登录",
     "another": "打开账户 {{account}}？",
     "anotherHint": "当前已打开另一个账户。",
     "switch": "打开",

@@ -13,6 +13,7 @@ import { appAccountLink, clearAppEntry } from '@/utils/appEntry';
 export function LinkApp({ request, onDone }: { request: string; onDone: () => void }) {
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
   const opening = useRef(false);
   const { code, error } = useAppCode(request);
 
@@ -27,16 +28,19 @@ export function LinkApp({ request, onDone }: { request: string; onDone: () => vo
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [onDone]);
 
-  const noContact = (error as { response?: { status?: number } } | null)?.response?.status === 403;
-  if (!user || (!code && !noContact)) return null;
+  const status = (error as { response?: { status?: number } } | null)?.response?.status;
+  const noContact = status === 403;
+  // It is a linked phone that has signed in here, or another account has in the next tab.
+  const mustSignIn = status === 409;
+  if (!user || (!code && !noContact && !mustSignIn)) return null;
 
   return (
     <section className="card mb-6 text-center">
       <h2 className="text-[22px] font-bold tracking-tight text-dark-50">{t('appLink.title')}</h2>
       <p className="mt-1.5 text-sm text-dark-400">
-        {t(noContact ? 'appLink.noContact' : 'appLink.what')}
+        {t(noContact ? 'appLink.noContact' : mustSignIn ? 'appLink.again' : 'appLink.what')}
       </p>
-      {!noContact && (
+      {code && (
         <p className="mt-3 break-words text-sm font-medium text-dark-200">
           {t('appLink.account', { account: accountName(user) })}
         </p>
@@ -48,6 +52,14 @@ export function LinkApp({ request, onDone }: { request: string; onDone: () => vo
         >
           {t('appLink.addContact')}
         </Link>
+      ) : mustSignIn ? (
+        <button
+          type="button"
+          onClick={logout}
+          className="btn-primary mt-5 w-full py-3.5 text-base font-semibold"
+        >
+          {t('appLink.signIn')}
+        </button>
       ) : (
         <a
           href={appAccountLink(code ?? '')}

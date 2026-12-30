@@ -41,23 +41,23 @@ export default function AppLogin() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    const { isAuthenticated, user } = useAuthStore.getState();
-    // An old code changes nothing for a person who is signed in anyway.
-    const without = () => navigate(isAuthenticated ? page : '/login', { replace: true });
-    const code = hash.slice(1);
-    if (!code) {
-      without();
-      return;
-    }
-    appLinkApi
-      .enter(code)
-      .then((entered) =>
+    const come = async () => {
+      // The browser may still be finding out who is signed in here.
+      await useAuthStore.getState().initialize();
+      const code = hash.slice(1);
+      const entered = code ? await appLinkApi.enter(code).catch(() => null) : null;
+      const { isAuthenticated, user } = useAuthStore.getState();
+      if (!entered) {
+        // An old code changes nothing for a person who is signed in anyway.
+        navigate(isAuthenticated ? page : '/login', { replace: true });
+      } else if (isAuthenticated && user && user.id !== entered.user.id) {
         // Somebody else's link must not quietly put another account in the place of one's own.
-        isAuthenticated && user && user.id !== entered.user.id
-          ? setOther(entered)
-          : signIn(entered),
-      )
-      .catch(without);
+        setOther(entered);
+      } else {
+        await signIn(entered);
+      }
+    };
+    void come();
   }, [hash, navigate, page, signIn]);
 
   return (

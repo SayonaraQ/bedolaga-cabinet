@@ -63,7 +63,8 @@ it('asks before linking and says which account it is', async () => {
   comeFromApp();
   show();
   await waitFor(() => expect(linkButton()).not.toBeNull());
-  expect(giveCode).toHaveBeenCalledWith(REQUEST);
+  // For the account whose name is on the page.
+  expect(giveCode).toHaveBeenCalledWith(REQUEST, 1);
   expect(linkButton()?.getAttribute('href')).toBe(
     'intent://account?code=c0de#Intent;scheme=nullcore;package=com.nullcore.app;end',
   );
@@ -137,4 +138,13 @@ it('comes back to a page with a fresh code: the old one may have run out meanwhi
       'intent://account?code=fresh#Intent;scheme=nullcore;package=com.nullcore.app;end',
     ),
   );
+});
+
+it('a code that has run out is not on the page while a new one is on its way', async () => {
+  giveCode.mockResolvedValueOnce({ code: 'c0de', expires_in: 10.3 });
+  giveCode.mockReturnValue(new Promise(() => {}));
+  comeFromApp();
+  show();
+  await waitFor(() => expect(linkButton()).not.toBeNull());
+  await waitFor(() => expect(linkButton()).toBeNull());
 });

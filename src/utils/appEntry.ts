@@ -88,7 +88,7 @@ const toOurApp = (what: string) =>
  * What the app understands: it takes the whole address of a subscription from one parameter, and
  * a code to link itself with from another.
  */
-export function openInAppLink(subscriptionUrl: string, code?: string): string {
+export function openInAppLink(subscriptionUrl: string, code?: string | null): string {
   const add = `add?url=${encodeURIComponent(subscriptionUrl)}`;
   return code ? toOurApp(`${add}&code=${code}`) : `nullcore://${add}`;
 }

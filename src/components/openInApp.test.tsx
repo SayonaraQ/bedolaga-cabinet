@@ -217,7 +217,7 @@ it.each(['app', 'app-new'])(
     comeFromApp(`from=${from}&link=${REQUEST}`);
     show();
     await waitFor(() => expect(openButton()).not.toBeNull());
-    expect(giveCode).toHaveBeenCalledWith(REQUEST);
+    expect(giveCode).toHaveBeenCalledWith(REQUEST, 1);
     expect(openButton()?.getAttribute('href')).toBe(both(HREF));
     // The tap is the consent, so the page says what it brings, and asks nothing more.
     expect(screen.getByText('appEntry.links')).toBeTruthy();

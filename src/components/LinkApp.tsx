@@ -14,7 +14,7 @@ export function LinkApp({ request, onDone }: { request: string; onDone: () => vo
   const { t } = useTranslation();
   const user = useAuthStore((state) => state.user);
   const opening = useRef(false);
-  const { data, error } = useAppCode(request);
+  const { code, error } = useAppCode(request);
 
   useEffect(() => {
     const onVisibility = () => {
@@ -28,7 +28,7 @@ export function LinkApp({ request, onDone }: { request: string; onDone: () => vo
   }, [onDone]);
 
   const noContact = (error as { response?: { status?: number } } | null)?.response?.status === 403;
-  if (!user || (!data && !noContact)) return null;
+  if (!user || (!code && !noContact)) return null;
 
   return (
     <section className="card mb-6 text-center">
@@ -50,7 +50,7 @@ export function LinkApp({ request, onDone }: { request: string; onDone: () => vo
         </Link>
       ) : (
         <a
-          href={appAccountLink(data?.code ?? '')}
+          href={appAccountLink(code ?? '')}
           onClick={() => {
             opening.current = true;
           }}

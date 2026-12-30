@@ -75,8 +75,8 @@ function TakeSubscription({ request }: { request: string | null }) {
       : [],
   );
   // Without a code (the link is off, no way to restore the account) the subscription goes alone.
-  const code = useAppCode(request, isHere && ready.length > 0);
-  if (!isHere || ready.length === 0 || code.isLoading) return null;
+  const { code, isLoading } = useAppCode(request, isHere && ready.length > 0);
+  if (!isHere || ready.length === 0 || isLoading) return null;
 
   const [first] = ready;
   const single = ready.length === 1;
@@ -108,7 +108,7 @@ function TakeSubscription({ request }: { request: string | null }) {
         {ready.map((item) => (
           <a
             key={item.id}
-            href={openInAppLink(item.url, code.data?.code)}
+            href={openInAppLink(item.url, code)}
             onClick={() => {
               opening.current = true;
             }}
@@ -118,7 +118,7 @@ function TakeSubscription({ request }: { request: string | null }) {
           </a>
         ))}
       </div>
-      {user && code.data && (
+      {user && code && (
         <div className="mt-3 text-sm text-dark-400">
           <p>{t('appEntry.links')}</p>
           <p className="mt-1 break-words font-medium text-dark-200">

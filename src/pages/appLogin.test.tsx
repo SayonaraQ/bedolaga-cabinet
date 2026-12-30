@@ -25,6 +25,7 @@ import AppLogin from './AppLogin';
 const CODE = 'c'.repeat(43);
 const setTokens = vi.fn();
 const setUser = vi.fn();
+const initialize = vi.fn();
 const client = new QueryClient();
 
 function Place() {
@@ -39,6 +40,7 @@ function open(address: string, signedInAs: number | null = null) {
     setTokens,
     setUser,
     checkAdminStatus: vi.fn().mockResolvedValue(undefined),
+    initialize,
   });
   render(
     <StrictMode>
@@ -61,6 +63,7 @@ beforeEach(() => {
   client.setQueryData(['subscriptions-list', 1], 'of the old account');
   setTokens.mockReset();
   setUser.mockReset();
+  initialize.mockReset().mockResolvedValue(undefined);
   enter.mockReset().mockResolvedValue({
     access_token: 'a',
     refresh_token: 'r',
@@ -117,6 +120,17 @@ it('does not take the place of another account without asking', async () => {
   await waitFor(() => expect(place()).toBe('/'));
   expect(setTokens).not.toHaveBeenCalled();
   expect(client.getQueryData(['subscriptions-list', 1])).toBeDefined();
+});
+
+it('waits until the browser remembers who is signed in', async () => {
+  initialize.mockImplementation(async () => {
+    await new Promise((done) => setTimeout(done, 30));
+    const user = { id: 1, first_name: 'Old' } as unknown as User;
+    useAuthStore.setState({ isAuthenticated: true, user });
+  });
+  open(`/app-login#${CODE}`);
+  await screen.findByText('appLink.another:New');
+  expect(setTokens).not.toHaveBeenCalled();
 });
 
 it('forgets what it has loaded for the other account', async () => {
